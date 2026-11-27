@@ -515,6 +515,7 @@ header .grp{border-right:1px solid var(--line)} header .grp:last-child{border-ri
   </div>
   <div class="grp snapgrp">
     <span class="tog on" id="tSnap" title="オブジェクトスナップ (S / F3)">スナップ</span>
+    <span class="tog on" id="tFinger" title="計測中の指の動き：「指でスクロール」＝叩くと点・なぞるとスクロール・長押しでルーペ／「指で点合わせ」＝なぞって点の位置を合わせる。どちらも2本指で拡大縮小・移動">指でスクロール</span>
     <span class="seg" id="orthoSeg" title="直交モード（F8で切替／Shift押下中は一時的に反転）"><span class="segl">直交</span><button data-o="0" class="on">OFF</button><button data-o="1">90°</button><button data-o="2">45°</button></span>
   </div>
   <div class="grp rotgrp">
@@ -831,7 +832,7 @@ async function pdfRender(job, page, o){
 // ・スナップ用の線・縮尺の判定・記号も一緒に置き、2回目からは PDF を読み解かずに出す
 // ・見分けは PDF の中身の SHA-256（同じ名前の改訂図と混ざらない）。パスワード付きの PDF は置かない
 // ・描き方・線の取り方を変えたら TILE_VER を上げる（古い控えは捨てる）
-const TILE=512, TILE_LONG= LOWMEM? 3600 : 4000, BASE_LONG=2000, TILE_VER=1, TILE_BYTES= LOWMEM? 400e6 : 1200e6;
+const TILE=512, TILE_LONG= LOWMEM? 3600 : 4000, BASE_LONG=2000, TILE_VER=2, TILE_BYTES= LOWMEM? 400e6 : 1200e6;
 const TL={lru:new Map(), req:new Set(), raf:0, dbp:null};
 function tdb(){ return TL.dbp || (TL.dbp=new Promise(res=>{ try{ const q=indexedDB.open('zumen-tiles',1);
   q.onupgradeneeded=()=>{ for (const n of ['page','geo','scan','idx']) q.result.createObjectStore(n); };
@@ -873,8 +874,8 @@ async function loadTiles(k){ if (!k) return null; const r=await tget('page',k); 
   try{ r.blobs=r.blobs.map(pngBlob); r.baseBlob=pngBlob(r.baseBlob); const bm=await createImageBitmap(r.baseBlob), c=document.createElement('canvas'); c.width=bm.width; c.height=bm.height; c.getContext('2d').drawImage(bm,0,0); bm.close(); ttouch(k); return {...r, base:c}; }
   catch(e){ tdel([k]); return null; } }   // 控えが壊れていたら捨てて、ふつうに描く
 // 控えの線を、読み取ったときと同じ形に戻す
-function packGeo(g){ const {segs,pts,curves,N,P,NC,cs,gx,gy}=g; return {segs,pts,curves,N,P,NC,cs,gx,gy,gs:g.grid.st,gi:g.grid.idx,ps:g.pgrid.st,pi:g.pgrid.idx,qs:g.cgrid.st,qi:g.cgrid.idx}; }
-function unpackGeo(r){ const {cs,gx,gy}=r; return {segs:r.segs,pts:r.pts,curves:r.curves,N:r.N,P:r.P,NC:r.NC,cs,gx,gy,cell:cellOf(cs,gx,gy),grid:cellView(r.gs,r.gi),pgrid:cellView(r.ps,r.pi),cgrid:cellView(r.qs,r.qi),stamp:new Uint32Array(r.N),stampN:0}; }
+function packGeo(g){ const {segs,pts,curves,N,P,NC,cs,gx,gy}=g; return {segs,pts,curves,N,P,NC,cs,gx,gy,att:g.att||null,gs:g.grid.st,gi:g.grid.idx,ps:g.pgrid.st,pi:g.pgrid.idx,qs:g.cgrid.st,qi:g.cgrid.idx}; }
+function unpackGeo(r){ const {cs,gx,gy}=r; return {segs:r.segs,pts:r.pts,curves:r.curves,att:r.att&&r.att.length===r.N*2? r.att : null,N:r.N,P:r.P,NC:r.NC,cs,gx,gy,cell:cellOf(cs,gx,gy),grid:cellView(r.gs,r.gi),pgrid:cellView(r.ps,r.pi),cgrid:cellView(r.qs,r.qi),stamp:new Uint32Array(r.N),stampN:0}; }
 // 今の画面に入る区画
 function visTiles(){ const T=S.tiles; if (!T) return []; const P=[[0,0],[S.cw,0],[0,S.ch],[S.cw,S.ch]].map(([x,y])=>s2w({x,y})), k=T.scale/TILE;
   const x0=Math.min(...P.map(p=>p.x))*k, x1=Math.max(...P.map(p=>p.x))*k, y0=Math.min(...P.map(p=>p.y))*k, y1=Math.max(...P.map(p=>p.y))*k, out=[];
@@ -1092,23 +1093,28 @@ function growBuf(T, cap){ let a=new T(8192), n=0; const need=k=>{ if (n+k<=a.len
   return {get n(){ return n; }, put3(x,y,t){ if (n>=cap) return; need(3); a[n++]=x; a[n++]=y; a[n++]=t; }, put4(p,q,r,t){ if (n>=cap) return; need(4); a[n++]=p; a[n++]=q; a[n++]=r; a[n++]=t; }, put2(x,y){ need(2); a[n++]=x; a[n++]=y; }, done(){ const b=a.slice(0,n); a=new T(0); return b; }}; }
 // 描画の命令から線・点・曲線を取る（feed に命令を順に渡す）
 class GeoHarvest{
-  constructor(T){ this.T=T; this.ctm=[1,0,0,1,0,0]; this.st=[]; this.M=this.mul(T,this.ctm); this.ok=false;
+  constructor(T){ this.T=T; this.ctm=[1,0,0,1,0,0]; this.st=[]; this.M=this.mul(T,this.ctm); this.ok=false; this.lw=1; this.col=0;
+    this.att=growBuf(Float32Array,600000*2);   // 線ごとの太さ（図面の単位）と色（線分タップで寸法線・ハッチを見分ける）
     this.segs=growBuf(Float32Array,600000*4); this.pts=growBuf(Float32Array,4e6); this.curves=growBuf(Float64Array,200000*8); }
   mul(m,n){ return [m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3], m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]]; }
   feed(fn, ar){
     const O=pdfjsLib.OPS;
     switch(fn){
-      case O.save: this.st.push(this.ctm); return;
-      case O.restore: case O.paintFormXObjectEnd: if (this.st.length){ this.ctm=this.st.pop(); this.M=this.mul(this.T,this.ctm); } return;
+      case O.save: this.st.push([this.ctm,this.lw,this.col]); return;
+      case O.restore: case O.paintFormXObjectEnd: if (this.st.length){ const z=this.st.pop(); this.ctm=z[0]; this.lw=z[1]; this.col=z[2]; this.M=this.mul(this.T,this.ctm); } return;
+      case O.setLineWidth: if (ar && Number.isFinite(+ar[0])) this.lw=+ar[0]; return;
+      case O.setStrokeRGBColor: if (ar && ar.length>=3) this.col=((ar[0]&255)<<16)|((ar[1]&255)<<8)|(ar[2]&255); return;
+      case O.setGState: if (ar && Array.isArray(ar[0])) for (const kv of ar[0]) if (kv && kv[0]==='LW' && Number.isFinite(+kv[1])) this.lw=+kv[1]; return;
       case O.transform: if (ar){ this.ctm=this.mul(this.ctm, ar); this.M=this.mul(this.T,this.ctm); } return;
-      case O.paintFormXObjectBegin: this.st.push(this.ctm); if (ar && ar[0]){ this.ctm=this.mul(this.ctm, ar[0]); this.M=this.mul(this.T,this.ctm); } return;
+      case O.paintFormXObjectBegin: this.st.push([this.ctm,this.lw,this.col]); if (ar && ar[0]){ this.ctm=this.mul(this.ctm, ar[0]); this.M=this.mul(this.T,this.ctm); } return;
       case O.constructPath: if (ar) this.path(ar[0], ar[1]); return;
     }
   }
   path(ops, c){
     const O=pdfjsLib.OPS, M=this.M, segs=this.segs, pts=this.pts, cv=this.curves;
     const X=(x,y)=>M[0]*x+M[2]*y+M[4], Y=(x,y)=>M[1]*x+M[3]*y+M[5];
-    const addSeg=(x1,y1,x2,y2)=>{ const ax=X(x1,y1), ay=Y(x1,y1), bx=X(x2,y2), by=Y(x2,y2); if (Math.abs(ax-bx)+Math.abs(ay-by)<0.05) return; segs.put4(ax,ay,bx,by); };
+    const lw=this.lw*Math.sqrt(Math.abs(M[0]*M[3]-M[1]*M[2])), col=this.col, att=this.att;
+    const addSeg=(x1,y1,x2,y2)=>{ const ax=X(x1,y1), ay=Y(x1,y1), bx=X(x2,y2), by=Y(x2,y2); if (Math.abs(ax-bx)+Math.abs(ay-by)<0.05) return; const n0=segs.n; segs.put4(ax,ay,bx,by); if (segs.n>n0) att.put2(lw,col); };
     const addCurve=(a,b,d,e,g,h,k,l)=>{ if (cv.n>=200000*8) return; cv.put2(X(a,b),Y(a,b)); cv.put2(X(d,e),Y(d,e)); cv.put2(X(g,h),Y(g,h)); cv.put2(X(k,l),Y(k,l)); };
     const ends=(x1,y1,x,y)=>{ pts.put3(X(x1,y1),Y(x1,y1),1); pts.put3(X(x,y),Y(x,y),1); };
     let j=0, cx=0, cy=0, sx=0, sy=0, nc=0, bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;
@@ -1127,7 +1133,7 @@ class GeoHarvest{
     }
     flushCircle();
   }
-  build(){ return buildIndex(this.segs.done(), this.pts.done(), this.curves.done()); }
+  build(){ return buildIndex(this.segs.done(), this.pts.done(), this.curves.done(), this.att.done()); }
 }
 // 予備：描画から取れなかったとき（pdf.js の中の作りが変わったとき）だけ、命令を別に読む
 async function extractGeometry(page, vp){ const ol=await page.getOperatorList(); const h=new GeoHarvest(vp.transform); for (let i=0;i<ol.fnArray.length;i++) h.feed(ol.fnArray[i], ol.argsArray[i]); return h.build(); }
@@ -1139,7 +1145,7 @@ function cellIndex(total, each){
   return cellView(st, idx);
 }
 const cellOf=(cs,gx,gy)=>(x,y)=>{ let i=Math.floor(x/cs)+1, j=Math.floor(y/cs)+1; i=i<0?0:i>=gx?gx-1:i; j=j<0?0:j>=gy?gy-1:j; return [i,j]; };
-function buildIndex(segs, pts, curves){
+function buildIndex(segs, pts, curves, att){
   const W=S.W, H=S.H; const N=segs.length/4;
   const cs = Math.max(W,H)/160; const gx=Math.ceil(W/cs)+2, gy=Math.ceil(H/cs)+2, total=gx*gy;
   const cell=cellOf(cs,gx,gy);
@@ -1163,7 +1169,7 @@ function buildIndex(segs, pts, curves){
   const cgrid=cellIndex(total, put=>{ for (let q=0;q<NC;q++){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for (let k=0;k<8;k+=2){ const x=curves[q*8+k], y=curves[q*8+k+1]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
     if (![x0,y0,x1,y1].every(Number.isFinite)) continue; const [i0,j0]=cell(x0,y0), [i1,j1]=cell(x1,y1); if ((i1-i0+1)*(j1-j0+1)>2500) continue;
     for (let j=j0;j<=j1;j++) for (let i=i0;i<=i1;i++) put(j*gx+i, q); } });
-  return {segs, pts, N, P, cs, gx, gy, grid, pgrid, cell, stamp:new Uint32Array(N), stampN:0, curves, NC, cgrid};
+  return {segs, pts, N, P, cs, gx, gy, grid, pgrid, cell, stamp:new Uint32Array(N), stampN:0, curves, NC, cgrid, att: att && att.length===N*2? att : null};
 }
 function findSnap(w){
   const g=S.geo; if (!g || !S.snapOn || S.geoPage!==S.page) return null;
@@ -1729,7 +1735,9 @@ ov.addEventListener('pointerdown', e=>{
   }
   // measuring
   if (e.pointerType==='touch'){ // 指で隠れないよう、離した位置に点を置く（ルーペで確認しながら微調整）
-    S.touchPlace={id:e.pointerId, t0:performance.now()}; touchCursor(sp);
+    if (FP.on){ const id=e.pointerId; S.touchPlace={id, t0:performance.now(), tap:true, sp0:sp, last:sp}; S.rawCursor=s2w(sp);
+      if (S.tool!=='trace') setTimeout(()=>{ const tp=S.touchPlace; if (tp && tp.id===id && tp.tap){ tp.tap=false; touchCursor(tp.last); } }, 380); }   // 長押し：ルーペで位置合わせ
+    else { S.touchPlace={id:e.pointerId, t0:performance.now()}; touchCursor(sp); }
     if (S.tool==='trace'){ const id=e.pointerId; setTimeout(()=>{ const tp=S.touchPlace; if (tp && tp.id===id && !tp.armed){ tp.long=true; trPreview(S.rawCursor, true); drawOv(); if (navigator.vibrate) try{ navigator.vibrate(15); }catch(_){} } }, 550); }
     return; }
   if (S.tool==='trace'){ const w=s2w(sp), now=performance.now(), L=TRC; if (L.t && now-L.t<380 && d2(L.sp,sp)<10 && L.single){ L.t=0; undo(); trTap(w,true); return; } const m=trTap(w,false); TRC.t=now; TRC.sp=sp; TRC.single=!!m; return; }
@@ -1763,6 +1771,8 @@ function drawLoupe(sp){
 }
 function hideLoupe(){ $('#loupe').style.display='none'; }
 const TRC={t:0, sp:null, single:false};
+const FP={on:(()=>{ try{ return localStorage.getItem('pdfmeasure:fingerpan')!=='0'; }catch(e){ return true; } })()};   // 計測中、指でなぞるとスクロール
+function setFingerPan(on){ FP.on=!!on; try{ localStorage.setItem('pdfmeasure:fingerpan', on?'1':'0'); }catch(e){} const t=$('#tFinger'); if (t){ t.classList.toggle('on',FP.on); t.textContent=FP.on? '指でスクロール' : '指で点合わせ'; } toast(FP.on? '計測中：指で叩くと点、なぞるとスクロール、長押しでルーペ。2本指で拡大縮小・移動' : '計測中：指でなぞって点の位置を合わせます（ルーペ）。2本指で拡大縮小・移動'); }
 function placeTouch(){
   if (S.tool==='trace'){ const tp=S.touchPlace, w=S.rawCursor; S.touchPlace=null; hideLoupe(); if (w) trTap(w, !!(tp&&tp.long)); S.cursor=null; drawOv(); return; }
   const p=S.cursor; S.touchPlace=null; hideLoupe(); if (!p) return;
@@ -1779,7 +1789,7 @@ ov.addEventListener('pointermove', e=>{
   if (panning){ S.px=panning.px+sp.x-panning.x; S.py=panning.py+sp.y-panning.y; viewChanged(); return; }
   if (isNoteTool(S.tool) && !S.space){ noteMove(e, sp); return; }
   if ((S.tool==='pan'||S.tool==='select') && e.pointerType==='mouse' && !e.buttons){ const l=linkAt(sp); if (l!==S.linkHover){ S.linkHover=l; ov.style.cursor = l? 'pointer' : ''; drawOv(); } }
-  if (S.touchPlace){ if (S.touchPlace.id===e.pointerId) touchCursor(sp); return; }
+  if (S.touchPlace){ const tp=S.touchPlace; if (tp.id===e.pointerId){ tp.last=sp; if (tp.tap){ if (d2(tp.sp0,sp)>9){ S.touchPlace=null; panning={x:tp.sp0.x,y:tp.sp0.y,px:S.px,py:S.py}; S.px=panning.px+sp.x-panning.x; S.py=panning.py+sp.y-panning.y; viewChanged(); } else if (S.tool==='trace'){ S.rawCursor=s2w(sp); } } else touchCursor(sp); } return; }
   if (e.pointerType==='touch' && !S.drag) return;
   const w=s2w(sp);
   $('#sx').textContent=fmtCoord(w.x); $('#sy').textContent=fmtCoord(w.y);
@@ -1835,21 +1845,26 @@ function fmtCoord(v){ const k=mmPer(); if (k==null) return v.toFixed(0)+'px'; re
 function endPointer(e){
   if (e.pointerType==='pen' && S.penDown===e.pointerId){ S.penDown=null; S.penUpAt=performance.now(); }
   if (e.pointerType==='touch' && !ptrs.has(e.pointerId)) return;
-  ptrs.delete(e.pointerId); if (ptrs.size<2) pinch=null; stopEdge();
+  const wasPinch=!!pinch; ptrs.delete(e.pointerId); if (ptrs.size<2) pinch=null; stopEdge();
+  if (wasPinch && ptrs.size===1 && e.pointerType==='touch'){ const [q]=[...ptrs.values()]; panning={x:q.x,y:q.y,px:S.px,py:S.py}; }
   if (S.noteAct && S.noteAct.id===e.pointerId){ if (e.type==='pointerup') noteUp(e, evPt(e)); else noteCancel(); }
   if (S.linkDown && e.type==='pointerup'){ const L=S.linkDown; S.linkDown=null; if (d2(L.sp, evPt(e))<6) followLink(L.l); }
-  if (S.touchPlace && S.touchPlace.id===e.pointerId){ if (e.type==='pointerup' && !S.pinched) placeTouch(); else { S.touchPlace=null; hideLoupe(); } }
+  if (S.touchPlace && S.touchPlace.id===e.pointerId){ const tp=S.touchPlace; if (e.type==='pointerup' && !S.pinched){ if (tp.tap && S.tool!=='trace'){ const w=s2w(tp.last); const prev=S.draft&&S.draft.pts.length? S.draft.pts[S.draft.pts.length-1] : null; S.rawCursor=w; S.cursor=resolvePoint(w, prev); } placeTouch(); } else { S.touchPlace=null; hideLoupe(); } }
   if (e.pointerType==='touch' && !ptrs.size){ S.pinched=false; if (!S.draft){ S.cursor=null; S.snap=null; drawOv(); } }
-  if (panning){ panning=null; ov.classList.remove('panning'); }
+  if (panning && !ptrs.size){ panning=null; ov.classList.remove('panning'); }
   if (S.drag){ if (!S.drag.moved) S.undo.pop(); else { save(); refreshList(); } S.drag=null; if (e.pointerType!=='mouse'){ hideLoupe(); S.cursor=null; drawOv(); } }
 }
 ov.addEventListener('pointerup', endPointer); ov.addEventListener('pointercancel', endPointer);
 ov.addEventListener('pointerleave', ()=>{ S.cursor=null; S.snap=null; S.eraserPos=null; S.trPrev=null; drawOv(); });
 ov.addEventListener('contextmenu', e=>e.preventDefault());
 ov.addEventListener('dblclick', e=>e.preventDefault());
+const WH={pad:false, t:0};
 ov.addEventListener('wheel', e=>{ if(!S.W) return; e.preventDefault(); const sp=evPt(e);
-  if (e.ctrlKey || !e.shiftKey && Math.abs(e.deltaX)<1 ){ const f=Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0018)); zoomAt(f, sp.x, sp.y); }
-  else { S.px-=e.deltaX||e.deltaY; viewChanged(); }
+  const pad = !e.ctrlKey && e.deltaMode===0 && (Math.abs(e.deltaX)>0.5 || (Math.abs(e.deltaY)<40 && Math.abs(e.deltaY)%1!==0) || WH.pad && performance.now()-WH.t<400);   // トラックパッドの2本指
+  if (pad || (!e.ctrlKey && e.deltaMode===0 && Math.abs(e.deltaX)>0.5)) WH.pad=true; else if (!e.ctrlKey && Math.abs(e.deltaY)>=50 && Math.abs(e.deltaX)<0.5) WH.pad=false; WH.t=performance.now();
+  if (e.shiftKey && !e.ctrlKey){ S.px-=e.deltaX||e.deltaY; viewChanged(); }
+  else if (e.ctrlKey || !WH.pad){ const f=Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0018)); zoomAt(f, sp.x, sp.y); }
+  else { S.px-=e.deltaX; S.py-=e.deltaY; viewChanged(); }
   // refresh cursor snap after zoom
   if (isMeasureTool()){ const w=s2w(sp); const prev=S.draft&&S.draft.pts.length?S.draft.pts[S.draft.pts.length-1]:null; S.cursor=resolvePoint(w,prev); drawOv(); }
 }, {passive:false});
@@ -4852,39 +4867,61 @@ const TRT={on:0.35, gap:0.6, end:1.0, ang:Math.sin(1*Math.PI/180), turn:Math.sin
 const TR_END=['入隅','出隅','曲がり','突き当たり','切れ目','分かれ'];
 function trSegs(g, p, r){ const out=[], seen=new Set(); const [i0,j0]=g.cell(p.x-r,p.y-r), [i1,j1]=g.cell(p.x+r,p.y+r); for (let j=j0;j<=j1;j++) for (let i=i0;i<=i1;i++){ const a=g.grid.get(j*g.gx+i); if (a) for (const s of a) if (!seen.has(s)){ seen.add(s); out.push(s); } } return out; }
 const trXY=(g,s)=>{ const q=g.segs; return [q[s*4],q[s*4+1],q[s*4+2],q[s*4+3]]; };
+// 同じペン（太さ・色が同じ）か。太さ・色が分からない図面は、すべて同じとみなす
+const trPen=(g,a,b)=>{ const A=g.att; if (!A) return true; const wa=A[a*2], wb=A[b*2]; if (A[a*2+1]!==A[b*2+1]) return false; return Math.abs(wa-wb)<=Math.max(0.12, 0.25*Math.max(wa,wb)); };
 function trPick(g, p, rPx){ const r=rPx/S.zoom; let best=null;
   for (const s of trSegs(g,p,r)){ const [x1,y1,x2,y2]=trXY(g,s), dx=x2-x1, dy=y2-y1, l=dx*dx+dy*dy; if (l<1e-6) continue; let t=((p.x-x1)*dx+(p.y-y1)*dy)/l; t=Math.max(0,Math.min(1,t)); const d=Math.hypot(x1+t*dx-p.x, y1+t*dy-p.y); if (d>r) continue; const sc=d - Math.min(Math.sqrt(l),200)*0.0005; if (!best||sc<best.sc) best={s,sc}; }
   return best? best.s : null; }
 // 直線：s を含み、同じ直線上でつながる線をまとめる
-function trRun(g, s0){
+function trRun(g, s0, maxK=2000){
   const [x1,y1,x2,y2]=trXY(g,s0), L=Math.hypot(x2-x1,y2-y1), u={x:(x2-x1)/L, y:(y2-y1)/L}, n={x:-u.y, y:u.x}, O={x:x1,y:y1};
   let t0=0, t1=L; const used=new Set([s0]); const pt=t=>({x:O.x+u.x*t, y:O.y+u.y*t});
-  const onLine=q=>{ const [a,b,c,d]=trXY(g,q), ql=Math.hypot(c-a,d-b); if (ql<1e-6) return null; if (Math.abs(((c-a)*u.y-(d-b)*u.x)/ql)>TRT.ang) return null;
+  const onLine=q=>{ if (!trPen(g,s0,q) || (maxK>0 && trIsDim(g,q))) return null;   /* 寸法の止めの付いた線はつながない */ const [a,b,c,d]=trXY(g,q), ql=Math.hypot(c-a,d-b); if (ql<1e-6) return null; if (Math.abs(((c-a)*u.y-(d-b)*u.x)/ql)>TRT.ang) return null;
     if (Math.abs((a-O.x)*n.x+(b-O.y)*n.y)>TRT.on || Math.abs((c-O.x)*n.x+(d-O.y)*n.y)>TRT.on) return null; const ta=(a-O.x)*u.x+(b-O.y)*u.y, tb=(c-O.x)*u.x+(d-O.y)*u.y; return [Math.min(ta,tb), Math.max(ta,tb)]; };
-  for (const dir of [1,-1]) for (let k=0;k<2000;k++){ const E=pt(dir>0? t1 : t0); let grew=false;
+  for (const dir of [1,-1]) for (let k=0;k<maxK;k++){ const E=pt(dir>0? t1 : t0); let grew=false;
     for (const q of trSegs(g, E, TRT.gap+TRT.on)){ if (used.has(q)) continue; const r=onLine(q); if (!r) continue;
       if (dir>0 && r[0]<=t1+TRT.gap && r[1]>t1+1e-6){ t1=r[1]; used.add(q); grew=true; } else if (dir<0 && r[1]>=t0-TRT.gap && r[0]<t0-1e-6){ t0=r[0]; used.add(q); grew=true; } else if (r[0]>=t0-TRT.gap && r[1]<=t1+TRT.gap) used.add(q); }
     if (!grew) break; }
-  return {O, u, n, t0, t1, used, A:pt(t0), B:pt(t1), len:t1-t0};
+  return {O, u, n, t0, t1, used, A:pt(t0), B:pt(t1), len:t1-t0, s0};
 }
+// 寸法線・引出線か：その直線を斜めに横切る短い線（寸法の止め・斜線）か、端に集まる短い線（矢印）がある
+const _trDim=new WeakMap();
+function trIsDim(g, q){ let M=_trDim.get(g); if (!M){ M=new Map(); _trDim.set(g,M); } if (M.has(q)) return M.get(q);
+  const R=trRun(g,q,0), L=R.t1-R.t0; let dim=false;   // その線1本だけで見る（壁の線の延長として引出線が描かれていても、壁の線を寸法線にしない）
+  if (L>0.5){ const step=Math.min(8, Math.max(4, L/12)), ts=[]; for (let t=R.t0; t<=R.t1+0.01; t+=step) if (t-R.t0<=30 || R.t1-t<=30) ts.push(t); if (ts[ts.length-1]<R.t1-0.01) ts.push(R.t1);
+    outer: for (const t of ts){ const P={x:R.O.x+R.u.x*t, y:R.O.y+R.u.y*t};
+      for (const z of trSegs(g, P, step*0.6+3)){ if (R.used.has(z)) continue; const [a,b,c,d]=trXY(g,z), zl=Math.hypot(c-a,d-b); if (zl<0.8 || zl>14) continue;
+        const sn=Math.abs(((c-a)*R.u.y-(d-b)*R.u.x)/zl); const da=(a-R.O.x)*R.n.x+(b-R.O.y)*R.n.y, db=(c-R.O.x)*R.n.x+(d-R.O.y)*R.n.y;
+        const ta=(a-R.O.x)*R.u.x+(b-R.O.y)*R.u.y, tb=(c-R.O.x)*R.u.x+(d-R.O.y)*R.u.y, tm=(ta+tb)/2;
+        if (tm<R.t0-1.5 || tm>R.t1+1.5) continue;
+        // 斜線：線を横切り（両端が反対側）、真ん中が線の上、角度 25〜65度
+        if (sn>0.42 && sn<0.91 && da*db<0 && Math.abs((da+db)/2)<0.7){ dim=true; break outer; }
+        // 矢印：線の端に、浅い角度（8〜35度）の短い線の端が乗る
+        if (sn>0.14 && sn<0.57 && zl<10){ for (const [x,y] of [[a,b],[c,d]]){ const te=(x-R.O.x)*R.u.x+(y-R.O.y)*R.u.y, de=(x-R.O.x)*R.n.x+(y-R.O.y)*R.n.y; if (Math.abs(de)<0.5 && (Math.abs(te-R.t0)<1 || Math.abs(te-R.t1)<1)){ dim=true; break outer; } } }
+      } } }
+  if (M.size>20000) M.clear(); M.set(q, dim); return dim; }
 // 壁の側：近くにある平行な線（壁のもう片方の面）が、どちら側にあるか（+1＝n の側、-1＝反対、0＝分からない）
 function trBody(g, R, pg){ const sc=scaleOf(pg), k= sc && sc.mmPerUnit>=PT_MM*10? sc.mmPerUnit : PT_MM*100,   /* 縮尺がない・1/10 より大きい（自動判定のずれ）ときは 1/100 とみなす */ lo=30/k, hi=Math.min(450/k, 15/PT_MM); let best=null;
-  for (const f of [0.25,0.5,0.75]){ const P={x:R.O.x+R.u.x*(R.t0+(R.t1-R.t0)*f), y:R.O.y+R.u.y*(R.t0+(R.t1-R.t0)*f)}, tp=R.t0+(R.t1-R.t0)*f;
+  for (const f of [0.25,0.5,0.75]){ const P={x:R.O.x+R.u.x*(R.t0+(R.t1-R.t0)*f), y:R.O.y+R.u.y*(R.t0+(R.t1-R.t0)*f)}, tp=R.t0+(R.t1-R.t0)*f;   // best＝{off, same}
     for (const q of trSegs(g, P, hi)){ if (R.used.has(q)) continue; const [a,b,c,d]=trXY(g,q), ql=Math.hypot(c-a,d-b); if (ql<1e-6 || Math.abs(((c-a)*R.u.y-(d-b)*R.u.x)/ql)>TRT.ang*3) continue;
       const off=(a-R.O.x)*R.n.x+(b-R.O.y)*R.n.y; if (Math.abs(off)<lo || Math.abs(off)>hi) continue; const ta=(a-R.O.x)*R.u.x+(b-R.O.y)*R.u.y, tb=(c-R.O.x)*R.u.x+(d-R.O.y)*R.u.y; if (tp<Math.min(ta,tb)-1e-6 || tp>Math.max(ta,tb)+1e-6) continue;
-      if (!best || Math.abs(off)<Math.abs(best)) best=off; } }
-  return best? Math.sign(best) : 0; }
+      const same=trPen(g,R.s0,q); if (!best || (same && !best.same) || (same===best.same && Math.abs(off)<Math.abs(best.off))) best={off, same}; } }
+  return best? Math.sign(best.off) : 0; }
 // 端の様子：end＝1 なら B 側、0 なら A 側
 function trEnd(g, R, end, body){
   const E= end? R.B : R.A, out= end? R.u : {x:-R.u.x, y:-R.u.y}; let L=[], T=false;
-  for (const q of trSegs(g, E, TRT.end*2)){ if (R.used.has(q)) continue; const [a,b,c,d]=trXY(g,q), ql=Math.hypot(c-a,d-b); if (ql<TRT.end*1.5) continue;
+  const Tq=[]; for (const q of trSegs(g, E, TRT.end*2)){ if (R.used.has(q) || !trPen(g,R.s0,q)) continue; const [a,b,c,d]=trXY(g,q), ql=Math.hypot(c-a,d-b); if (ql<TRT.end*1.5) continue;
     const sn=Math.abs(((c-a)*R.u.y-(d-b)*R.u.x)/ql); if (sn<TRT.turn) continue;   // ほぼ同じ向き（続く線・重なる線）は曲がりではない
     const dA=Math.hypot(a-E.x,b-E.y), dB=Math.hypot(c-E.x,d-E.y);
     if (dA<=TRT.end || dB<=TRT.end){ const f= dA<=dB? {x:c,y:d} : {x:a,y:b}, v={x:(f.x-E.x)/ql, y:(f.y-E.y)/ql}; L.push({q, v, ql}); continue; }
-    const dx=c-a, dy=d-b, t=((E.x-a)*dx+(E.y-b)*dy)/(ql*ql); if (t>0 && t<1 && Math.hypot(a+t*dx-E.x, b+t*dy-E.y)<=TRT.end) T=true; }
+    const dx=c-a, dy=d-b, t=((E.x-a)*dx+(E.y-b)*dy)/(ql*ql); if (t>0 && t<1 && Math.hypot(a+t*dx-E.x, b+t*dy-E.y)<=TRT.end){ T=true; Tq.push(q); } }
+  // 迷うとき（角に線が2本以上・突き当たりもある）だけ、寸法線・引出線を除く（素直な角では調べない＝速い）
+  if (L.length>1 || (T && L.length)){ L=L.filter(x=>!trIsDim(g,x.q)); T=Tq.some(q=>!trIsDim(g,q)); }
   if (T && !L.length) return {type:'突き当たり', E};
   if (!L.length) return {type:'切れ目', E};
   L.sort((x,y)=>y.ql-x.ql); const main=L[0], other=L.slice(1).filter(x=>x.ql>main.ql*0.3 && (x.v.x*main.v.x+x.v.y*main.v.y)<0.98);
+  // 角にあるのが、ちょうど反対向きの線だけ（1本の線が交わる所で切れているだけ）なら突き当たり
+  if (other.length && other.every(x=>(x.v.x*main.v.x+x.v.y*main.v.y)<-0.98)) return {type:'突き当たり', E};
   if (other.length || T) return {type:'分かれ', E, v:main.v, q:main.q};
   const type= !body? '曲がり' : ((main.v.x*R.n.x+main.v.y*R.n.y)*body>0? '出隅' : '入隅');
   return {type, E, v:main.v, q:main.q};
@@ -5062,7 +5099,7 @@ $('#bPrev').onclick=()=>gotoPage(S.page-1); $('#bNext').onclick=()=>gotoPage(S.p
 $('#pg').addEventListener('change', e=>gotoPage(parseInt(e.target.value)||1));
 $('#pg').addEventListener('keydown', e=>{ if (e.key==='Enter') e.target.blur(); });
 $('#bScale').onclick=()=>openScale();
-$('#tSnap').onclick=toggleSnap; document.querySelectorAll('#orthoSeg button').forEach(b=>b.onclick=()=>setOrtho(+b.dataset.o));
+$('#tSnap').onclick=toggleSnap; $('#tFinger').onclick=()=>setFingerPan(!FP.on); { const t=$('#tFinger'); t.classList.toggle('on',FP.on); t.textContent=FP.on? '指でスクロール' : '指で点合わせ'; } document.querySelectorAll('#orthoSeg button').forEach(b=>b.onclick=()=>setOrtho(+b.dataset.o));
 try{ S.autoScale = localStorage.getItem('pdfmeasure:auto')!=='0'; }catch(e){}
 try{ const o=+localStorage.getItem('pdfmeasure:ortho'); if (o>=0&&o<=2) setOrtho(o,true); }catch(e){}
 $('#bFit').onclick=fitView; $('#bRotL').onclick=()=>rotateView(-1); $('#bRotR').onclick=()=>rotateView(1); $('#bUndo').onclick=undo; $('#bSharp').onclick=()=>{ if (hiTask){ cancelJob(hiTask); hiTask=null; } renderHi(true); };
@@ -5107,7 +5144,7 @@ setTool('dist'); resize(); refreshAll();
 $('#hint').textContent='PDFまたは画像を開いてください（ドラッグ＆ドロップ可）';
 tryResume().catch(e=>{ console.warn('resume',e); busy(''); renderRecentCard(); });
 window.__S=S;
-window.__zk={LOWMEM, TL, tget, tkey, tilesReady, tilesNeeded, visTiles, renderHi, tilesDropFile, tilesErase, PJ, GeoHarvest, extractGeometry, pdfJob, readPdfBytes, crashedBefore, gotoPage, zoomAt, computeWall, wallRow, takeoffWork, wallList, refreshProps, openWallBatch, cutList, cutRows, edgeTxt, jointOffsets, trTap, trSingle, trChain, trPick, trRun, trBody, trEnd, buildIndex, setTool, ceilCalc, ceilTotals, qtySum, qtyCsvRows, openQtySum, qtyEngine, tkRows, TKC, ceilList, openCeilBatch, normCeil, chFromText, elevSVG, sheetSVG, openDevView, showElevation, newWallObj, LV};   // 試験用（test/link.mjs）
+window.__zk={LOWMEM, TL, tget, tkey, tilesReady, tilesNeeded, visTiles, renderHi, tilesDropFile, tilesErase, PJ, GeoHarvest, extractGeometry, pdfJob, readPdfBytes, crashedBefore, gotoPage, zoomAt, computeWall, wallRow, takeoffWork, wallList, refreshProps, openWallBatch, cutList, cutRows, edgeTxt, jointOffsets, trTap, trSingle, trChain, trPick, trRun, trBody, trEnd, trIsDim, buildIndex, setTool, FP, GeoHarvest_:GeoHarvest, ceilCalc, ceilTotals, qtySum, qtyCsvRows, openQtySum, qtyEngine, tkRows, TKC, ceilList, openCeilBatch, normCeil, chFromText, elevSVG, sheetSVG, openDevView, showElevation, newWallObj, LV};   // 試験用（test/link.mjs）
 })();
 </script>
 </body>

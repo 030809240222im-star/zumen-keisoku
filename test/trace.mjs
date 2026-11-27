@@ -44,5 +44,21 @@ m=Z.trTap({x:2500/K,y:121/K},true); ok(m && m.kind==='area' && m.pts.length===4,
 m=Z.trTap({x:1000/K,y:20001/K},true); ok(m && m.kind==='poly' && m.pts.length===3 && m.tr && m.tr.a==='切れ目', '途中で止まると「連続線」の計測');
 S.wallDef.autoLine=true; m=Z.trTap({x:2500/K,y:2/K},false); ok(m && m.wall, '「壁として計測」のときは、測った線が壁になる'); S.wallDef.autoLine=false;
 S.geo=null; ok(Z.trTap({x:2500/K,y:2/K},false)===null, '線の情報がない図面（画像など）では測らず、案内を出す');
+
+// ---- 寸法線・ハッチを無視する ----
+// 部屋（壁厚120）の右上の角に、①太さの違う線、②寸法の止め（斜線）付きの引出線、をくっつける。③別の所に、交わる所で切れた線へ突き当たる線
+{ const L2=[], A=[]; const add=(a,b,c,e,w=0.37)=>{ L2.push(a/K,b/K,c/K,e/K); A.push(w,0); };
+  add(0,0,5000,0); add(5000,0,5000,4000); add(5000,4000,0,4000); add(0,4000,0,0);
+  add(120,120,4880,120); add(4880,120,4880,3880); add(4880,3880,120,3880); add(120,3880,120,120);
+  add(5000,0,7000,0,0.14);                                                   // ① 細い線（寸法線など）が外側の角から延びる
+  add(4880,120,4880,-1500); add(4880-100,-1300-100,4880+100,-1300+100);   // ② 内側の角から上へ延びる引出線と、寸法の止め（斜線・1.3m 先）
+  add(0,20000,3000,20000); add(3000,20000,6000,20000); add(3000,20000,3000,23000);   // ③ 交わる所で切れた横線へ、縦線が突き当たる
+  S.geo=Z.buildIndex(new Float32Array(L2), new Float32Array(0), new Float64Array(0), new Float32Array(A)); S.geoPage=1;
+  let q=Z.trSingle(S.geo,{x:2500/K,y:2/K},12,1); ok(q && q.ends.join()==='出隅,出隅', `外側の角に細い線（寸法線など）があっても出隅（${q&&q.ends}）`);
+  q=Z.trSingle(S.geo,{x:2500/K,y:121/K},12,1); ok(q && q.ends.join()==='入隅,入隅', `内側の角に寸法の止め付きの引出線があっても入隅（${q&&q.ends}）`);
+  q=Z.trChain(S.geo,{x:2500/K,y:121/K},12,1); ok(q && q.closed, '引出線があっても、内側を一周たどれる');
+  q=Z.trSingle(S.geo,{x:3000/K,y:22000/K},12,1); ok(q && q.ends.includes('突き当たり') && !q.ends.includes('分かれ'), `交わる所で切れた線への突き当たりは「突き当たり」（分かれにしない）（${q&&q.ends}）`);
+  // 太さ・色が分からない図面（att なし）でも動く
+  S.geo=Z.buildIndex(new Float32Array(L2), new Float32Array(0), new Float64Array(0)); q=Z.trSingle(S.geo,{x:2500/K,y:121/K},12,1); ok(q && q.ends.join()==='入隅,入隅', '太さ・色が分からない図面でも、寸法の止めで引出線を見分ける'); }
 ok(!errs.length, 'エラーが出ない'+(errs.length?'（'+errs[0]+'）':''));
 console.log(bad? `\n${bad}件 不合格` : '\nすべて合格'); process.exit(bad?1:0);
