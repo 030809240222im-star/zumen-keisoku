@@ -384,7 +384,7 @@ table.wb .dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin
 table.wb tr.sub td{text-align:right!important} table.wb tr.sub td:nth-child(2){text-align:left!important}
 .mini.pri{background:var(--accent);color:#1a1405;border-color:var(--accent);font-weight:600}
 table.ceq td:nth-child(4){text-align:right;font-family:var(--mono)} table.ceq td{white-space:nowrap} table.ceqn td:last-child{text-align:right;white-space:nowrap;font-family:var(--mono)} table.ceq td:nth-child(3){white-space:normal}
-.qsbody{overflow:auto;min-height:0;flex:1} .qeng{border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-bottom:10px;font-size:12px;color:var(--muted)} .qeng.ok{border-color:#2f6b3a;background:rgba(47,107,58,.15);color:#bfe6c6} #qsMul{display:inline-flex;gap:10px} #qsMul .inp{width:70px}
+.qsbody{overflow:auto;min-height:0;flex:1} .lgsl{font-size:12px;margin:4px 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px} .lgsl select{font:inherit;padding:2px 4px} .qeng{border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-bottom:10px;font-size:12px;color:var(--muted)} .qeng.ok{border-color:#2f6b3a;background:rgba(47,107,58,.15);color:#bfe6c6} #qsMul{display:inline-flex;gap:10px} #qsMul .inp{width:70px}
 .qtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px} .qtiles>div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
 .qtiles span{color:var(--muted);font-size:12px} .qtiles b{font-size:24px;font-family:var(--mono);color:var(--text)} .qtiles b small{font-size:12px;margin-left:3px;color:var(--muted)} .qtiles em{font-style:normal;font-size:11.5px;color:var(--muted)} .qtiles .hl b{color:var(--accent)}
 .qsec{border:1px solid var(--line);border-radius:8px;margin-bottom:10px;overflow:hidden} .qsec h4{margin:0;padding:7px 12px;font-size:14px;display:flex;align-items:baseline;gap:8px} .qsec h4 small{font-weight:400;color:var(--muted);font-size:11.5px}
@@ -2152,6 +2152,11 @@ const HT={
 };
 // [id, 名称, シリーズ, 区分, TLD, 壁厚, kg/m2, 耐火認定, 遮音認定, 上張, 下張, 配置, ピッチ, 高さ表, 面数, カタログP, 認定書ファイル, 吸音材]
 const W_ROWS=[
+ // 一般壁（認定なし。タイガーボード 12.5mm。スタッド間隔は 1枚張り@303・2枚張り@455＝公共建築工事標準仕様書。壁厚はスタッド65形のとき。2026-12-18 追加）
+ ['gen-1','一般壁 12.5 片面','一般壁','一般',null,77.5,9,'','','TB12','TB12','共通',303,'J',1,null,'','',1],
+ ['gen-2','一般壁 12.5 両面','一般壁','一般',null,90,18,'','','TB12','TB12','共通',303,'J',2,null,'','',1],
+ ['gen-11','一般壁 12.5+12.5 片面','一般壁','一般',null,90,18,'','','TB12','TB12','共通',455,'J',1,null,'','',2],
+ ['gen-22','一般壁 12.5+12.5 両面','一般壁','一般',null,115,36,'','','TB12','TB12','共通',455,'J',2,null,'','',2],
  ['a2k','A-2000・WⅠ','A-2000・WⅠ','遮音',56,136,62,'0473-1(2)','0260','TSH9','TBZ21','千鳥',303,'A',2,7,'【認定書】A-2000・WI.pdf','GW24k 50mm'],
  ['a2k-ac','A-2000・WⅠ アクリア仕様','A-2000・WⅠ','遮音',56,136,62,'0473-1(2)','0260','TSH9','TBZ21','千鳥',303,'A',2,8,'【認定書】A-2000・WIアクリア仕様.pdf','アクリア14k 50mm'],
  ['a2k-s','A-2000・WⅠ-S（生活音対策）仕様','A-2000・WⅠ','遮音',57,137,63,'0473-1(2)','0260','TSH9','TBZ21','千鳥',303,'A',2,8,'【認定書】A-2000・WI-S（生活音対策）仕様.pdf','GW24k 50mm'],
@@ -2199,8 +2204,8 @@ const W_ROWS=[
  ['f-gr1','GR-1（耐火）','耐火壁','耐火',null,106,37,'0509(1)','','TGR8','TBZ12','共通',455,'J',2,42,'FP060NP-0509(1).pdf',''],
  ['f-a60','A60（シャフト壁・片面3枚張）','耐火壁','耐火',null,63,50,'0258-1','','TBZ21','TBZ21','なし',0,'NONE',1,42,'【認定書】A60.pdf',''],
 ];
-const W_ALL=W_ROWS.map(r=>({id:r[0],name:r[1],series:r[2],cat:r[3],tld:r[4],t:r[5],kg:r[6],fire:'FP060NP-'+r[7],sound:r[8]?'SOI-'+r[8]:'',up:r[9],low:r[10],arr:r[11],pitch:r[12],ht:r[13],sides:r[14],page:r[15],cert:r[16],ins:r[17],
-  layersPerSide: r[0]==='sw1'||r[0]==='sw90'? 2 : r[0]==='f-a60'? 3 : 2 }));
+const W_ALL=W_ROWS.map(r=>({id:r[0],name:r[1],series:r[2],cat:r[3],tld:r[4],t:r[5],kg:r[6],fire:r[7]?'FP060NP-'+r[7]:'',sound:r[8]?'SOI-'+r[8]:'',up:r[9],low:r[10],arr:r[11],pitch:r[12],ht:r[13],sides:r[14],page:r[15],cert:r[16],ins:r[17],
+  layersPerSide: r[18] || (r[0]==='f-a60'? 3 : 2) }));
 // 吸音材（アクリア）や接着材（サウンドカット）が違うだけの仕様は、基本の壁種の「オプション仕様」にまとめる
 const W_OPT={ac:'アクリア仕様（吸音材 アクリア14k）', s:'-S 生活音対策仕様（サウンドカット）'};
 for (const w of W_ALL){ const m=w.id.match(/^(.+)-(ac|s)$/); if (m && W_ALL.some(b=>b.id===m[1])){ w.base=m[1]; w.opt=m[2]; } }
@@ -2223,7 +2228,7 @@ const finOf=W=>W.fin||'auto';   // 端の標準は「取り合いの壁厚を引
 const layOf=(W,up)=>{ const t=up?'Up':'Low'; const L={start:W['lay'+t]||'', first:W['first'+t]||0, v:W['v'+t]||'', jt:W['jt'+t]||'', len:W['len'+t]||0}; L.set=!!((L.start&&L.start!=='auto')||L.first||L.v||L.jt); return L; };
 const LGS_BASE={start:'始点から',end:'終点から',center:'中央（柱芯を真ん中）',gap:'中央（柱と柱の間を真ん中）'};
 const LAY_JP={auto:'自動（ロス最小）',start:'始点から',end:'終点から',center:'中央（目地を真ん中）',cboard:'中央（ボードを真ん中）'};
-const sideName=k=>k.replace(/^A/,'A面 ').replace(/^B/,'B面 ').replace('下張','捨て貼り').replace('上張','上貼り');
+const sideName=k=>k.replace(/^A/,'A面 ').replace(/^B/,'B面 ').replace('下張','捨て貼り').replace('上張','上貼り').replace(/面 張$/,'面 ボード');
 const oriJP=o=>o==='v'?'縦張り':'横張り';
 function layTxt(W, up){ const L=layOf(W,up), o=W[up?'orientUp':'orientLow']||W.orient||'auto';
   return [o==='auto'?'':oriJP(o), LAY_JP[L.start||W.layMode||'auto'], L.first?'1枚目 '+L.first:'', L.v==='bottom'?'下から':L.v==='top'?'上から':'', L.jt==='imo'?'通し目地':L.jt==='uma'?'千鳥目地':'', L.len?'定尺 '+L.len:'', up&&(W.jOffX||W.jOffY)? '目地ずらし'+(W.jOffX?' 縦'+W.jOffX:'')+(W.jOffY?' 横'+W.jOffY:'') : ''].filter(Boolean).join('・'); }
@@ -2555,7 +2560,7 @@ function computeWall0(m, tr){
       let lowerRes=null;
       for (let li=0; li<nL; li++){
         const isUp = li===nL-1 && nL>1; const bk = isUp? (W.upBoard||sys.up) : (W.lowBoard||sys.low); const B=BOARDS[bk]||BOARDS[isUp?sys.up:sys.low];
-        const key=sd+(isUp?'上張':(nL>2? `下張${li+1}`:'下張'));
+        const key=sd+(isUp?'上張':nL===1?'張':(nL>2? `下張${li+1}`:'下張'));   // 1枚張りは「A張」（画面では A面 ボード）
         const sideStuds=studs.filter(s=>s.side==='AB'||s.side===sd).map(s=>s.x);
         const pref = isUp? (W.orientUp||W.orient||'auto') : (W.orientLow||W.orient||'auto');
         const fs=sd==='B'? fB : fA, y0=Math.min(+W.gapB||0, Hb/2), y1=Math.max(y0+1, Hb-(+W.gapT||0));
@@ -2596,8 +2601,8 @@ function sysCard(w, H, W){
     ${changed?'<div class="warn">ボードを認定仕様から変更しています。耐火・遮音認定の対象外になる可能性があります（割付・数量の検討用）</div>':''}
     <div>下地 ${w.arr}${w.pitch?` @${w.pitch}${w.arr==='千鳥'?`（片側${w.pitch*2}）`:''}`:''}${w.ins?`／吸音材 ${esc(w.ins)}`:''}</div>
     <div>${stTxt}</div>
-    <div class="mut">${w.fire}${w.sound?` ／ ${w.sound}`:''} ／ カタログP${w.page}</div>
-    <div class="links"><a href="${certUrl(w)}" target="_blank" rel="noopener">認定書PDF</a> <a href="https://yoshino-gypsum.com/system" target="_blank" rel="noopener">耐火遮音システム（吉野石膏）</a> ${catLink('system')}</div>
+    ${w.fire? `<div class="mut">${w.fire}${w.sound?` ／ ${w.sound}`:''} ／ カタログP${w.page}</div>` : '<div class="mut">一般壁（耐火・遮音の認定なし）。壁厚はスタッド65形のとき。スタッド間隔は ボード1枚張り@303・2枚張り@455（公共建築工事標準仕様書）</div>'}
+    <div class="links">${w.cert? `<a href="${certUrl(w)}" target="_blank" rel="noopener">認定書PDF</a> ` : ''}<a href="https://yoshino-gypsum.com/system" target="_blank" rel="noopener">耐火遮音システム（吉野石膏）</a> ${catLink('system')}</div>
     <div class="links mut">製品カタログ：${[...new Set([up.cat,lo.cat])].map(catLink).join(' ')} <a href="https://yoshino-gypsum.com/support/list_catalog" target="_blank" rel="noopener">WEBカタログ一覧</a></div>
   </div>`;
 }
@@ -2880,11 +2885,11 @@ function layPanel(m, others){
     const ks=c.layers.filter(k=>k.includes('上')===up); const st=ks.map(k=>{ const L=c.boards[k], thin=cutList(c,k).parts.filter(p=>p.cut&&Math.min(p.w,p.h)<100), w=[thin.length? `100mm未満の細い切り物 ${thin.length}枚` : '', L.offStud? `スタッド外の目地 ${L.offStud}` : '', L.conflict?'縦目地が捨て貼りと重なる':'', L.ycf?'横目地が捨て貼りと重なる':'', L.edge? `開口キワの目地 ${L.edge}` : ''].filter(Boolean).join('・');
       const J= up? jointOffsets(c,k[0]) : null;
       return `<div><b>${k[0]}面</b> ${oriJP(L.orient)} ${L.bw}×${L.bl}　${L.sheets}枚　ロス${(L.loss*100).toFixed(0)}%　<span class="cutv">${esc(edgeTxt(c,k))}</span>${J? `　<span class="${J.few?'warn':'mut'}">目地ずらし ${esc(ovTxt(J))}${J.few?`（100未満 ${J.few}か所）`:''}</span>` : ''}${L.alt?'　<span class="mut">（目地を逃がすため1枚目を切る）</span>':''}${w?`　<span class="warn">⚠ ${w}</span>`:''}</div>`; }).join('');
-    return `<div class="lcr"><h4>${up?'上貼り':'捨て貼り'}<small>${esc(B.n.replace(/^タイガー/,''))}</small></h4><div class="lcf">
+    return `<div class="lcr"><h4>${up?'上貼り':sys.layersPerSide>1?'捨て貼り':'ボード'}<small>${esc(B.n.replace(/^タイガー/,''))}</small></h4><div class="lcf">
       <label>向き ${opt('orient'+t, ori, W['orient'+t]||W.orient||'auto')}</label><label>割付 ${opt('lay'+t, lay, W['lay'+t]||W.layMode||'auto')}</label><label title="割付の始まりの端から1枚目の寸法。空欄は成り行き">1枚目 ${num('first'+t,'成り行き')}mm</label>
       <label>上下 ${opt('v'+t, vv, W['v'+t]||'')}</label><label>目地 ${opt('jt'+t, jj, W['jt'+t]||'')}</label>${up? `<label title="捨て貼りの目地から上貼りの目地までの寸法。空欄は自動（100mm以上ずらす）">目地ずらし 縦 ${num('jOffX','自動')}</label><label>横 ${num('jOffY','自動')}mm</label>` : ''}<label>定尺 ${opt('len'+t, [['','自動'],...lens.map(l=>[String(l),String(l)])], W['len'+t]||'')}</label></div><div class="lcs">${st}</div></div>`; };
   const canArr=!sys || sys.arr==='共通' || sys.arr==='千鳥';
-  return `<details class="laycond" ${LV.open?'open':''}><summary>割付の条件 <span class="mut">LGS：${esc(lgsTxt(W,c))}${sys&&c.layers.length?`／捨て貼り：${esc(layTxt(W,false))}${sys.layersPerSide>1?`／上貼り：${esc(layTxt(W,true))}`:''}`:''}</span></summary>
+  return `<details class="laycond" ${LV.open?'open':''}><summary>割付の条件 <span class="mut">LGS：${esc(lgsTxt(W,c))}${sys&&c.layers.length?`／${sys.layersPerSide>1?'捨て貼り':'ボード'}：${esc(layTxt(W,false))}${sys.layersPerSide>1?`／上貼り：${esc(layTxt(W,true))}`:''}`:''}</span></summary>
    ${c.arr==='なし'? '<div class="pmini">この壁種はスタッドを立てないため、割付の条件はありません。</div>' : `<div class="lcr"><h4>LGS<small>${esc(c.st&&c.st.stud||'')}</small></h4><div class="lcf">
       <label>建て方 ${canArr? opt('arr', [['',`壁種どおり${sys?'（'+sys.arr+'）':'（共通）'}`],['共通','共通'],['千鳥','千鳥']], W.arr||'') : esc(c.arr)}</label><label>間隔 <input class="inp" data-lk="pitch" type="number" inputmode="numeric" min="100" max="1200" list="lcPitch" value="${W.pitch||''}" placeholder="${sys?sys.pitch:455}">mm</label>
       <label>割付 ${opt('base', Object.entries(LGS_BASE), W.base||'start')}</label><label title="割付の始まりの端から1本目（端のスタッドの次）までの寸法。中央割付では使いません">1本目 ${num('lgsFirst','成り行き',1200)}mm</label></div>
@@ -2954,7 +2959,7 @@ function showElevation(m){
     dlg.querySelectorAll('.etabs [data-l]').forEach(b=>b.onclick=()=>{ elevState.layer=b.dataset.l; dlg.querySelectorAll('.etabs [data-l]').forEach(x=>x.classList.toggle('on',x===b)); draw(); });
     $('#eZo').onclick=()=>{ elevState.zoom=Math.max(0.25,elevState.zoom/1.4); draw(); };
     $('#eZi').onclick=()=>{ elevState.zoom=Math.min(8,elevState.zoom*1.4); draw(); };
-    q=quantities(c, m); $('#eqty').innerHTML=cutTableHtml(c)+q.html; draw(); };
+    q=quantities(c, m); $('#eqty').innerHTML=cutTableHtml(c)+q.html; bindLgsLen($('#eqty'), render); draw(); };
   $('#eCopyQ').onclick=async()=>{ try{ await navigator.clipboard.writeText(q.tsv); toast('数量表をコピーしました（Excelに貼付可）'); }catch(e){ showText('数量表',q.tsv); } };
   $('#eCopyC').onclick=async()=>{ const t=cutRows([m]).map(r=>r.join('\t')).join('\n'); try{ await navigator.clipboard.writeText(t); toast('カット寸法をコピーしました（Excelに貼付可）'); }catch(e){ showText('カット寸法',t); } };
   $('#eCopyS').onclick=async()=>{ const s=$('#esvg').innerHTML; try{ await navigator.clipboard.writeText(s); toast('SVGをコピーしました（Illustrator等に貼付可）'); }catch(e){ showText('SVG',s); } };
@@ -3058,6 +3063,18 @@ function elevSVG(c, layer, zoom, o){
   if (!o.compact) for (const [cc,t] of legend){ if (lx>padL && lx+16+t.length*11>W-4){ lx=padL; ly+=16; } s+=`<rect x="${lx}" y="${ly-9}" width="12" height="10" fill="${cc}" stroke="#555" stroke-width=".4"/><text x="${lx+16}" y="${ly}" fill="#333">${t}</text>`; lx+=16+t.length*11+14; }
   s+='</svg>'; return s;
 }
+// ランナー・振れ止め（胴縁）は定尺（3000／4000）の本数で数える：合計の長さ÷定尺 を切り上げ。スタッドは本数だけ（長さの合計は出さない）。2026-12-18 ユーザーの決定
+const LGS_LEN=[3000,4000];
+const LGSL=(()=>{ const d={runner:4000, sway:4000}; try{ const j=JSON.parse(localStorage.getItem('pdfmeasure:lgslen')||'{}'); for (const k in d) if (LGS_LEN.includes(+j[k])) d[k]=+j[k]; }catch(e){} return d; })();
+function saveLGSL(){ try{ localStorage.setItem('pdfmeasure:lgslen', JSON.stringify(LGSL)); }catch(e){} }
+// raw=true は切り上げ前（数量のまとめで壁をまたいで足してから切り上げる）
+function lgsBars(c, mul, raw){ const out=[], f=(L,len)=> raw? L/len : Math.ceil(L/len-1e-9), runner=c.st&&c.st.runner||'—';
+  if (c.arr==='なし' || !(c.Ltot>0)) return out;
+  out.push({name:'ランナー（上下）', spec:`${runner} L=${LGSL.runner.toLocaleString()}`, q:f(c.Ltot*2*mul, LGSL.runner), len:c.Ltot*2*mul});
+  if (c.sway.length) out.push({name:'振れ止め（@1200）', spec:`L=${LGSL.sway.toLocaleString()}`, q:f(c.Ltot*c.sway.length*mul, LGSL.sway), len:c.Ltot*c.sway.length*mul});
+  return out; }
+const lgsLenUI=()=>`<div class="lgsl">定尺（本数の計算）　ランナー ${['runner','sway'].map((k,i)=>(i?'　振れ止め（胴縁） ':'')+`<select data-lgsl="${k}">${LGS_LEN.map(v=>`<option value="${v}" ${LGSL[k]===v?'selected':''}>${v.toLocaleString()}</option>`).join('')}</select>`).join('')} mm<span class="mut">　合計の長さ÷定尺 を切り上げ</span></div>`;
+function bindLgsLen(root, after){ root.querySelectorAll('[data-lgsl]').forEach(el=>{ el.addEventListener('keydown',e=>e.stopPropagation()); el.onchange=()=>{ const v=+el.value; if (!LGS_LEN.includes(v)) return; LGSL[el.dataset.lgsl]=v; saveLGSL(); after(); }; }); }
 function quantities(c, m){
   const rows=[['区分','項目','仕様','数量','単位']]; const add=(...r)=>rows.push(r);
   const cnt=k=>c.studs.filter(s=>s.kind===k).length;
@@ -3066,9 +3083,7 @@ function quantities(c, m){
   add('下地','スタッド（通し）',stud, cnt('reg')+cnt('end')+cnt('corner'),'本');
   add('下地','スタッド（開口部 切断）',stud, cnt('cut'),'本');
   add('下地','開口補強 縦枠',stud+'（補強材は設計図書による）', cnt('jamb'),'本');
-  add('下地','スタッド長さ合計',stud, (c.studs.reduce((a,s)=>a+s.parts.reduce((b,[y0,y1])=>b+(y1-y0),0),0)*rowsMul/1000).toFixed(1),'m');
-  add('下地','ランナー（上下）',runner, (c.Ltot*2*rowsMul/1000).toFixed(1),'m');
-  if (c.sway.length) add('下地','振れ止め（@1200）','', (c.Ltot*c.sway.length*rowsMul/1000).toFixed(1),'m');
+  for (const it of lgsBars(c, rowsMul)) add('下地', it.name, it.spec, it.q, '本');
   add('下地','開口 まぐさ・窓台','', (c.ops.reduce((a,o)=>a+(o.e-o.s)*((+o.sill||0)>0?2:1),0)/1000).toFixed(2),'m');
   for (const k of c.layers){ const L=c.boards[k]; const nm=sideName(k);
     add('ボード',nm+'（'+oriJP(L.orient)+'）', `${L.board.n} ${L.bw}×${L.bl}`, L.sheets,'枚');
@@ -3076,7 +3091,7 @@ function quantities(c, m){
   add('面積','壁面積（片面・開口控除後）','', (c.net/1e6).toFixed(2),'m²');
   add('面積','開口面積','', (c.opArea/1e6).toFixed(2),'m²');
   const tsv=rows.map(r=>r.join('\t')).join('\n');
-  const html=`<table class="qty">${rows.map((r,i)=>`<tr>${r.map(v=>i?`<td>${esc(v)}</td>`:`<th>${esc(v)}</th>`).join('')}</tr>`).join('')}</table>
+  const html=lgsLenUI()+`<table class="qty">${rows.map((r,i)=>`<tr>${r.map(v=>i?`<td>${esc(v)}</td>`:`<th>${esc(v)}</th>`).join('')}</tr>`).join('')}</table>
    <div class="pmini">ボード枚数は切物を端材から取る前提の概算（同一材料内で1次元詰合せ）。開口補強材の仕様・ビス等の副資材は含みません。${c.st&&c.st.over?'<b class="warn"> 壁高さが目安範囲を超えています。</b>':''}</div>`;
   return {tsv, html};
 }
@@ -4301,9 +4316,8 @@ const SZ_MM={'3×6':'910×1820','2×6':'606×1820','3×8':'910×2420','3×9':'91
 function wallMat(c){ const out=[], add=(sec,name,spec,unit,q,area)=>{ if (q>0) out.push({sec,name,spec,unit,q,area:area||0}); };
   const cnt=k=>c.studs.filter(s=>s.kind===k).length, stud=c.st&&c.st.stud||'—', runner=c.st&&c.st.runner||'—', mul=c.arr.startsWith('共通×')? +c.arr.slice(3) : 1;
   add('下地材','スタッド（通し）',stud,'本',cnt('reg')+cnt('end')+cnt('corner')); add('下地材','スタッド（開口で切る）',stud,'本',cnt('cut')); add('下地材','開口補強 縦枠',stud,'本',cnt('jamb'));
-  add('下地材','スタッド 長さ合計',stud,'m',c.studs.reduce((a,x)=>a+x.parts.reduce((b,[y0,y1])=>b+(y1-y0),0),0)*mul/1000);
   { const sp=c.studs.reduce((a,x)=>a+x.parts.reduce((b,[y0,y1])=>b+(y1-y0>0? Math.ceil((y1-y0)/600-1e-9)+1 : 0),0),0)*mul, kei=parseInt(stud)||0; add('下地材','スペーサー',kei? 'SP-'+kei : stud,'個',sp); }
-  add('下地材','ランナー（上下）',runner,'m',c.Ltot*2*mul/1000); if (c.sway.length) add('下地材','振れ止め（@1200）','','m',c.Ltot*c.sway.length*mul/1000);
+  for (const it of lgsBars(c, mul, true)) add('下地材', it.name, it.spec, '本', it.q);   // 長さ÷定尺（端数のまま足して、表で切り上げる）
   add('下地材','開口 まぐさ・窓台','','m',c.ops.reduce((a,o)=>a+(o.e-o.s)*((+o.sill||0)>0?2:1),0)/1000);
   for (const k of c.layers){ const L=c.boards[k]; add('ボード材',L.board.n,`${L.bw}×${L.bl}`,'枚',L.sheets,L.used/1e6); }
   return out; }
@@ -4344,7 +4358,7 @@ function qtySum(scope){
   const M=new Map(), put=(it,col)=>{ const k=[it.sec,it.name,it.spec,it.unit].join('|'), o=M.get(k)||{sec:it.sec,name:it.name,spec:it.spec,unit:it.unit,w:0,c:0,area:0}; o[col]+=it.q; o.area+=it.area||0; M.set(k,o); };
   const bySys=new Map(); let L=0, WA=0;
   for (const m of walls){ const c=computeWall(m), its=wallMat(c), k=c.sys? c.sys.name : '仕様未指定'; for (const it of its) put(it,'w'); L+=c.Ltot; WA+=c.net;
-    const o=bySys.get(k)||{n:0,L:0,A:0,sides:c.sys?c.sys.sides:1,its:new Map()}; o.n++; o.L+=c.Ltot; o.A+=c.net; for (const it of its) if (it.unit==='枚'||it.name==='スタッド 長さ合計'){ const kk=it.name+'|'+it.spec+'|'+it.unit; o.its.set(kk,(o.its.get(kk)||0)+it.q); } bySys.set(k,o); }
+    const o=bySys.get(k)||{n:0,L:0,A:0,sides:c.sys?c.sys.sides:1,its:new Map()}; o.n++; o.L+=c.Ltot; o.A+=c.net; for (const it of its) if (it.unit==='枚'||/^スタッド（通し）|^ランナー/.test(it.name)){ const kk=it.name+'|'+it.spec+'|'+it.unit; o.its.set(kk,(o.its.get(kk)||0)+it.q); } bySys.set(k,o); }
   for (const r of ceils) for (const it of ceilMat(r)) put(it,'c');
   const ord={'下地材':0,'ボード材':1,'副資材':2}, rows=[...M.values()].sort((a,b)=>ord[a.sec]-ord[b.sec]||(b.w>0)-(a.w>0));
   return {rows, walls, ceils, L, WA, CA:ceils.reduce((a,r)=>a+r.A,0), bySys};
@@ -4366,19 +4380,20 @@ function openQtySum(){
     $('#qsBody').innerHTML= !Q.walls.length && !Q.ceils.length? '<div class="empty">高さを入れた壁も、天井として数える面積もありません。壁は「🧱 壁の一括設定」、天井は面積（A）で測ってください。</div>' : `
       <div class="qtiles"><div><span>壁</span><b>${Q.walls.length}<small>本</small></b><em>延長 ${nfj(Q.L/1000,2)} m・片面 ${nfj(Q.WA/1e6,2)} m²</em></div><div><span>天井</span><b>${Q.ceils.length}<small>か所</small></b><em>面積 ${nfj(Q.CA,2)} m²</em></div><div class="hl"><span>ボード</span><b>${nfj(sheets)}<small>枚</small></b><em>壁＋天井（岩綿吸音板は m² で別）</em></div></div>
       ${Q.eng? `<div class="qeng ok">✓ 材料積算（dxf-takeoff）と同じ決まりで数えています（発注の単位・スペーサー・開口補強・ビス等の副資材まで。倍率は上の欄で変えられます）。数字に触れると数え方が出ます。</div>` : `<div class="qeng">このアプリの簡易な数え方です（割増なし・スペーサーはスタッド1本あたり 長さ÷600 を切り上げ＋1）。${E&&E.noWalls? '天井だけのときは積算の決まりでは数えません（積算は壁がないと開けないため）。' : '積算と同じ数え方は、公開先（Firebase）のアプリで使えます。'}</div>`}
-      ${sec('下地材','qlgs', Q.eng? 'スタッド・ランナー・振れ止め・開口補強材は発注の長さ・定尺の本数。天井は関包スチール「天井標準使用数量」（100㎡あたり）。' : '壁のスタッドは本数と長さ合計の両方を出しています（長さで注文するときは長さ合計）。天井は関包スチール「天井標準使用数量」（100㎡あたり）。')}
+      ${sec('下地材','qlgs', Q.eng? 'スタッド・ランナー・振れ止め・開口補強材は発注の長さ・定尺の本数。天井は関包スチール「天井標準使用数量」（100㎡あたり）。' : `壁のスタッドは本数、ランナー・振れ止め（胴縁）は 合計の長さ÷定尺（ランナー ${LGSL.runner.toLocaleString()}・振れ止め ${LGSL.sway.toLocaleString()}）を切り上げた本数。天井は関包スチール「天井標準使用数量」（100㎡あたり）。`)}
       ${sec('ボード材','qbd', Q.eng? `壁は積算の数え方（割付・端材の使い回し）×ボード倍率 ${TKC.bbai}、天井は面積÷1枚の面積×ボード倍率。` : '壁は割付図の枚数（切物を端材から取る前提）、天井は面積÷1枚の面積。')}
       ${sec('副資材','qsub', Q.eng? 'ビス・ステープルは1枚あたりの目安。ボンド・ロックフェルト等は壁種の決まりによります。' : '天井ボードのビス・ステープルの目安だけです。壁の副資材は積算の決まりのときに出ます。')}
       ${sys? `<details class="qsys"><summary>壁種ごとの内訳（${Q.bySys.size}種）</summary><div class="qtw"><table class="qs"><thead><tr><th>壁種</th><th class="n">${Q.eng?'壁片':'本数'}</th><th class="n">延長 m</th><th class="n">${Q.eng?'ボード面積 m²':'片面 m²'}</th><th>ボード・スタッド</th></tr></thead><tbody>${sys}</tbody></table></div></details>` : ''}
       <div class="pmini">${Q.eng? `下地倍率 ${TKC.sbai}・ボード倍率 ${TKC.bbai}。注文書・荷姿（箱・束）は材料積算で作ってください。` : '割増（ボード倍率・下地倍率・ロス）は入っていません。見積に使う正式な数量は、「積算へ書き出し」で材料積算（dxf-takeoff）に渡して出してください。'}</div>`;
-    $('#qsMul').style.display= E && !E.noWalls? '' : 'none';
+    $('#qsMul').style.display= E && !E.noWalls? '' : 'none'; $('#qsLen').style.display= E && !E.noWalls? 'none' : '';
     dlg.querySelectorAll('#qsScope button').forEach(b=>b.classList.toggle('on', b.dataset.v===QS.scope));
     return Q; };
   dlg.innerHTML=`<h3>📋 数量のまとめ（下地材・ボード材）</h3><p class="sub">高さを入れた壁と、天井として数える面積から出した数量です。</p>
-   <div class="wbbar"><div class="segb" id="qsScope"><button data-v="page">このページ</button><button data-v="all">全ページ</button></div><span id="qsMul" style="display:none"><label>下地倍率 <input class="inp" id="qsSb" type="number" min="0.5" max="2" step="0.01" value="${TKC.sbai}"></label> <label>ボード倍率 <input class="inp" id="qsBb" type="number" min="0.5" max="2" step="0.01" value="${TKC.bbai}"></label></span></div>
+   <div class="wbbar"><div class="segb" id="qsScope"><button data-v="page">このページ</button><button data-v="all">全ページ</button></div><span id="qsLen">${lgsLenUI()}</span><span id="qsMul" style="display:none"><label>下地倍率 <input class="inp" id="qsSb" type="number" min="0.5" max="2" step="0.01" value="${TKC.sbai}"></label> <label>ボード倍率 <input class="inp" id="qsBb" type="number" min="0.5" max="2" step="0.01" value="${TKC.bbai}"></label></span></div>
    <div id="qsBody" class="qsbody"></div>
    <div class="acts"><button class="btn" id="qsCopy">表をコピー</button><button class="btn" id="qsCsv">CSVで保存</button><button class="btn" id="qsTk">積算へ書き出し</button><button class="btn pri" id="bCancel">閉じる</button></div>`;
   dlg.querySelectorAll('#qsScope button').forEach(b=>b.onclick=()=>{ QS.scope=b.dataset.v; render(); });
+  bindLgsLen($('#qsLen'), render);
   for (const [id,k] of [['#qsSb','sbai'],['#qsBb','bbai']]){ const el=$(id); el.addEventListener('keydown',e=>e.stopPropagation()); el.onchange=()=>{ const v=+el.value; if (!(v>=0.5&&v<=2)){ toast('倍率は 0.5〜2 で入力してください'); el.value=TKC[k]; return; } TKC[k]=v; saveTKC(); render(); }; }
   const csv=()=>qtyCsvRows(QS.last||qtySum(QS.scope));
   $('#qsCopy').onclick=async()=>{ const t=csv().map(r=>r.join('\t')).join('\n'); try{ await navigator.clipboard.writeText(t); toast('数量の表をコピーしました（Excelに貼り付け可）'); }catch(e){ showText('数量のまとめ', t); } };
@@ -4645,14 +4660,14 @@ function sheetSVG(m, no, total, mode){
   // 右欄：キープラン・データ・材料・開口
   const RX=W-M-RW+12, RWi=RW-24; let y=top+12;
   s+=keyPlanSVG(m, RX, y, RWi, 250); y+=266;
-  const kv=[['壁仕様', sys? sys.name : '未指定'], ...(m.wall.opt? [['オプション', optLabel(m.wall)]] : []), ...(sys? [['認定', sys.fire+(sys.sound?' ／ '+sys.sound:'')], ['壁厚・面重量', `${sys.t}mm ／ 約${sys.kg}kg/m²`]] : []),
+  const kv=[['壁仕様', sys? sys.name : '未指定'], ...(m.wall.opt? [['オプション', optLabel(m.wall)]] : []), ...(sys? [['認定', sys.fire? sys.fire+(sys.sound?' ／ '+sys.sound:'') : '一般壁（耐火・遮音の認定なし）'], ['壁厚・面重量', `${sys.t}mm ／ 約${sys.kg}kg/m²`]] : []),
     ['長さ L', mm(c.Ltot)+' mm'], ['高さ H', mm(c.H)+' mm'], ['壁面積（控除前）', m2(c.area)+' m²'], ['開口', c.ops.length? `${c.ops.length}箇所　−${m2(c.opArea)} m²${c.nSmall?`（${c.nSmall}箇所は0.5m²以下で控除せず）`:''}` : 'なし'], ...(c.st&&c.st.over? [['⚠ 高さ', `仕様の目安（〜${mm(c.st.maxH)}mm）超え・別途検討`]] : []), ['壁面積（片面・控除後）', m2(c.net)+' m²'],
     ...(sys&&sys.sides===2? [['両面計', m2(c.net*2)+' m²']] : []), ['スタッド', `${c.studs.length}本${c.st&&c.st.stud?`（${c.st.stud}／ランナー${c.st.runner}）`:''}`]];
   for (const [k,v] of kv){ const hl=/控除後/.test(k); if (hl) s+=`<rect x="${RX-4}" y="${y-14}" width="${RWi+8}" height="20" fill="#fff4d6"/>`; s+=tx(RX, y, k, 'fill="#666" font-size="12.5"')+tx(RX+RWi, y, v, `text-anchor="end" font-size="${String(v).length>30?11:12.5}" ${hl?'font-weight="bold"':''} fill="#111"`); y+=20; }
   y+=8; if (c.layers.length){ s+=tx(RX, y, 'ボード', 'font-weight="bold" font-size="13"'); y+=18;
     for (const l of c.layers){ const L=c.boards[l]; s+=tx(RX, y, `${sideName(l)} ${L.board.n.replace(/^タイガー/,'').replace(/ボード・?/,'')} ${L.bw}×${L.bl}`, 'font-size="12"')+tx(RX+RWi, y, `${L.orient==='v'?'縦':'横'} ${L.sheets}枚 ロス${(L.loss*100).toFixed(0)}%`, 'text-anchor="end" font-size="12"'); y+=17; } }
   if (c.layers.length){ const W0=m.wall; y+=6; s+=tx(RX, y, '割付の条件', 'font-weight="bold" font-size="13"'); y+=17;
-    for (const [k,v] of [['LGS',lgsTxt(W0,c)],['捨て貼り',layTxt(W0,false)],...(c.layers.some(l=>l.includes('上'))?[['上貼り',layTxt(W0,true)]]:[])]){ s+=tx(RX, y, k, 'font-size="11.5" fill="#666"')+tx(RX+58, y, v, `font-size="${v.length>30?9.5:11.5}" fill="#111"`); y+=16; }
+    for (const [k,v] of [['LGS',lgsTxt(W0,c)],[c.layers.some(l=>l.includes('下'))?'捨て貼り':'ボード',layTxt(W0,false)],...(c.layers.some(l=>l.includes('上'))?[['上貼り',layTxt(W0,true)]]:[])]){ s+=tx(RX, y, k, 'font-size="11.5" fill="#666"')+tx(RX+58, y, v, `font-size="${v.length>30?9.5:11.5}" fill="#111"`); y+=16; }
     y+=6; s+=tx(RX, y, 'キワのカット寸法', 'font-weight="bold" font-size="13" fill="#c01818"')+tx(RX+RWi, y, finOf(W0)==='auto'? (c.trim&&c.trim.found?'取り合いの壁厚を引いた寸法':'取り合う壁なし（壁芯まで）') : (W0.gapS||W0.gapE)? '壁芯から逃げを引いた寸法' : '壁芯までの寸法', `font-size="11" text-anchor="end" fill="${W0.fin==='auto'&&c.trim&&c.trim.found?'#555':'#c01818'}"`); y+=17;
     for (const l of c.layers){ const t=edgeTxt(c,l); s+=tx(RX, y, sideName(l), 'font-size="11.5" fill="#666"')+tx(RX+84, y, t, `font-size="${t.length>34?9.5:11.5}" font-weight="bold" fill="#111"`); y+=16; } }
   const nOp=Math.max(1, Math.min(10, Math.floor((H-M-14-3*18-22-20-y-40)/17)));
@@ -5144,7 +5159,7 @@ setTool('dist'); resize(); refreshAll();
 $('#hint').textContent='PDFまたは画像を開いてください（ドラッグ＆ドロップ可）';
 tryResume().catch(e=>{ console.warn('resume',e); busy(''); renderRecentCard(); });
 window.__S=S;
-window.__zk={LOWMEM, TL, tget, tkey, tilesReady, tilesNeeded, visTiles, renderHi, tilesDropFile, tilesErase, PJ, GeoHarvest, extractGeometry, pdfJob, readPdfBytes, crashedBefore, gotoPage, zoomAt, computeWall, wallRow, takeoffWork, wallList, refreshProps, openWallBatch, cutList, cutRows, edgeTxt, jointOffsets, trTap, trSingle, trChain, trPick, trRun, trBody, trEnd, trIsDim, buildIndex, setTool, FP, GeoHarvest_:GeoHarvest, ceilCalc, ceilTotals, qtySum, qtyCsvRows, openQtySum, qtyEngine, tkRows, TKC, ceilList, openCeilBatch, normCeil, chFromText, elevSVG, sheetSVG, openDevView, showElevation, newWallObj, LV};   // 試験用（test/link.mjs）
+window.__zk={LGSL, lgsBars, quantities, LOWMEM, TL, tget, tkey, tilesReady, tilesNeeded, visTiles, renderHi, tilesDropFile, tilesErase, PJ, GeoHarvest, extractGeometry, pdfJob, readPdfBytes, crashedBefore, gotoPage, zoomAt, computeWall, wallRow, takeoffWork, wallList, refreshProps, openWallBatch, cutList, cutRows, edgeTxt, jointOffsets, trTap, trSingle, trChain, trPick, trRun, trBody, trEnd, trIsDim, buildIndex, setTool, FP, GeoHarvest_:GeoHarvest, ceilCalc, ceilTotals, qtySum, qtyCsvRows, openQtySum, qtyEngine, tkRows, TKC, ceilList, openCeilBatch, normCeil, chFromText, elevSVG, sheetSVG, openDevView, showElevation, newWallObj, LV};   // 試験用（test/link.mjs）
 })();
 </script>
 </body>
