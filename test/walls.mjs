@@ -10,6 +10,11 @@ ok(!!Z.wallMat, '試験用に wallMat が出ている');
     ok(r.q('スタッド（通し）')===reg*n, `${r.c.sys.name}（${r.c.arr}・@${p}）：スタッドは 1列 ${reg}本 × ${n}列 ＝ ${reg*n}本（${r.q('スタッド（通し）')}）`);
     ok(row(r.tsv,'スタッド（通し）')===reg*n, `割付図の数量表も同じ（${row(r.tsv,'スタッド（通し）')}本）`); } }
 { const r=mat('a2k-w2',{openings:[{mark:'SD',s:2000,w:900,h:2000,sill:0}]}); ok(r.q('開口補強')===4 && row(r.tsv,'開口補強')===4, `開口補強の縦枠も2列ぶん（${r.q('開口補強')}本）`); }
+// まぐさ・窓台も列の数だけ（積算 v85 と同じ）。ドア 900（まぐさ 1本）＋窓 1800（まぐさ・窓台の2本）＝ 1列 4.5m。搬入の重さ（開口補強材）も同じ
+{ const ops=()=>[{mark:'SD',s:1000,w:900,h:2000,sill:0},{mark:'AW',s:3000,w:1800,h:900,sill:900}], T=[['f-swa',1],['a2k-w2',2],['dr75',3],['dr80',4]], e=[], kg={};
+  for (const [sys,n] of T){ const r=mat(sys,{openings:ops()}), a=r.q('まぐさ'), b=row(r.tsv,'開口 まぐさ'); if (!near(a,4.5*n,.001)||!near(b,4.5*n,.006)) e.push(`${sys} ${n}列：${a}m・割付図の表 ${b}m（正しくは ${4.5*n}m）`);
+    const Q={rows:[],ceils:[],walls:[wall([[0,0],[L,0]],{sys,h:H,openings:ops()})]}, c=r.c, z=parseInt(c.st.stud), br={100:4.1,90:3.33,75:3.28,65:2.35}[z], jm=c.studs.filter(s=>s.kind==='jamb').reduce((x,s)=>x+s.parts.reduce((y,[p,q])=>y+q-p,0),0)/1000, want=(jm+4.5)*n*br, got=(Z.haulPlan(Q,{bd:4,lgs:8}).lgs.find(x=>x.name==='開口補強材')||{}).kg||0; kg[sys]=got; if (!near(got,want,.01)) e.push(`${sys}：搬入の開口補強材 ${got.toFixed(1)}kg（正しくは ${want.toFixed(1)}kg）`); }
+  ok(!e.length, e.length? 'まぐさ・窓台が列の数だけになっていない：'+e.join('、') : `まぐさ・窓台は列の数だけ（1列 4.5m・2列 9m・3列 13.5m・4列 18m）。搬入の開口補強材も（WⅡ ${kg['a2k-w2'].toFixed(1)}kg）`); }
 { const r=mat('a2k-w2'); S.meas[1]=[{...wall([[0,0],[L,0]],{sys:'a2k-w2',h:H})}]; S.sel=S.meas[1][0].id; Z.refreshProps(); const t=d.querySelector('#props').textContent; const n=r.c.studs.length*2; ok(new RegExp(`スタッド${n} 本`).test(t.replace(/\s+/g,m=>m[0]===' '?' ':'')) , `右の欄の「スタッド」も ${n} 本`); }
 // ---- ドリーミィ：ふかし壁のボード ----
 for (const [sys,f] of [['dr65',2],['dr75',3],['dr80',4]]){ const r=mat(sys); ok(near(r.area('スーパーハード'),A*f,.05) && near(r.area('タイプZ 21'),A*f,.05), `${r.c.sys.name}：ボードは ${f}面ぶん（${r.area('スーパーハード').toFixed(1)}㎡／壁 ${A.toFixed(1)}㎡）`); }

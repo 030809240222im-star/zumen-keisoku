@@ -2238,8 +2238,8 @@ const NEWS=[['縮尺を、図面の寸法で確かめます','寸法の数字と
   ['💼 作業PDF（続きができるPDF）','どのPDFソフトでも計測入りで見え、このアプリで開くと続きができます。PC・iPad の引っ越し、仲間への引き渡し、控えに使えます（「書き出し」から）。'],
   ['🔄 改訂図の比較','新しい版に、前の版の計測をそのまま写します。消えた線は赤・増えた線は青で示し、測り直しが要る計測だけを知らせます。'],
   ['📗 Excel（数量書）と 🚚 搬入の目安','数量・壁・開口・天井・カット寸法を1つの Excel に。割増と単価を入れると、発注数と金額が出ます。ボードと LGS の重さ・台車・トラックの台数も出ます。'],
-  ['数量の直し','A-2000・WⅡ／スーパーウォールA・WⅡ／ドリーミィは、スタッドが1列ぶんしか数えられていませんでした。ドリーミィ75・80 のふかし壁のボード、A60 のボードとランナーも数えるようにしました。敷目板・吸音材・ランナースペーサーも出ます。スタッドの形は、WⅠ-60・敷目板タイプをカタログに合わせて直しました。前に測った図面も、開き直すと新しい数え方になります。'],
-  ['積算（dxf-takeoff）との付き合わせ','振れ止めは積算と同じ決まり（1200ごと・上端から400以内は省く・開口の所は引く・千鳥の壁は数えない）にそろえました。一般壁（12.5）は、積算でもボードを数えます。積算 v84 で壁種の決まりをカタログにそろえました。食い違いがあるときは、「📋 数量」と Excel で知らせます。'],
+  ['数量の直し','A-2000・WⅡ／スーパーウォールA・WⅡ／ドリーミィは、スタッドと開口のまぐさ・窓台が1列ぶんしか数えられていませんでした。ドリーミィ75・80 のふかし壁のボード、A60 のボードとランナーも数えるようにしました。敷目板・吸音材・ランナースペーサーも出ます。スタッドの形は、WⅠ-60・敷目板タイプをカタログに合わせて直しました。前に測った図面も、開き直すと新しい数え方になります。'],
+  ['積算（dxf-takeoff）との付き合わせ','振れ止めは積算と同じ決まり（1200ごと・上端から400以内は省く・開口の所は引く・千鳥の壁は数えない）にそろえました。一般壁（12.5）は、積算でもボードを数えます。積算 v84 で壁種の決まりをカタログにそろえ、v85 で下地が2列以上の壁の開口まわり（スタッド・補強材）も列の数だけ数えるようにしました。食い違いがあるときは、「📋 数量」と Excel で知らせます。'],
   ['うっかりを防ぐ','「選択」では、選んである物だけが動きます。作図を途中でやめても「元に戻す」で続きに戻れます。「合計に含める」を外した計測は、数量・書き出しにも入りません。']];
 function openNews(){ const dlg=$('#dlg'); dlg.classList.remove('wide'); dlg.classList.add('mid'); dlg.innerHTML=`<h3>変わった点<small style="color:var(--muted);font-weight:400">　${APP_VER} の版</small></h3><div class="ckl">${NEWS.map(([t,d])=>`<div class="ck" style="border-left-color:var(--accent)"><b>${esc(t)}</b><div class="ckd">${esc(d)}</div></div>`).join('')}</div><div class="acts"><button class="btn" id="nwHelp" style="margin-right:auto">使い方</button><button class="btn pri" id="bCancel">閉じる</button></div>`; $('#bCancel').onclick=closeModal; $('#nwHelp').onclick=showHelp; $('#modal').classList.add('show'); }
 function showHelp(){
@@ -3281,6 +3281,8 @@ function wallExtra(c){ const s=c.sys, out=[]; if (!s) return out; const pc=h=>h>
   if (c.arr==='千鳥' && s.fire){ const a=parseInt(c.st&&c.st.stud)||0, b=parseInt(c.st&&c.st.runner)||0; if (b>a && a) out.push({sec:'lgs', name:'ランナースペーサー', spec:`${b-a}mm`, unit:'個', q:c.studs.length*2}); }
   const ins=String(s.ins||''); if (ins && ins!=='なし'){ const n=+((ins.match(/×\s*(\d)/)||[])[1]||1); out.push({sec:'sub', name:'吸音材', spec:ins.replace(/\s*×\s*\d/,'')+(n>1?`（${n}枚重ね）`:''), unit:'m²', q:c.net/1e6*n}); }
   return out.filter(x=>x.q>0); }
+// 開口の まぐさ・窓台 の長さ（m）。下地が2列以上の壁は、列ごとに入るので列の数だけ（積算 v85 と同じ考え方）
+const beamLen=c=>c.ops.reduce((a,o)=>a+(o.e-o.s)*((+o.sill||0)>0?2:1),0)/1000*(c.rows||1);
 function quantities(c, m){
   const rows=[['区分','項目','仕様','数量','単位']]; const add=(...r)=>rows.push(r);
   const cnt=k=>c.studs.filter(s=>s.kind===k).length;
@@ -3290,7 +3292,7 @@ function quantities(c, m){
     add('下地','スタッド（開口部 切断）',st2, cnt('cut')*R,'本');
     add('下地','開口補強 縦枠',st2+'（補強材は設計図書による）', cnt('jamb')*R,'本'); }
   for (const it of lgsBars(c, R)) add('下地', it.name, it.spec, it.q, '本');
-  add('下地','開口 まぐさ・窓台','', (c.ops.reduce((a,o)=>a+(o.e-o.s)*((+o.sill||0)>0?2:1),0)/1000).toFixed(2),'m');
+  add('下地','開口 まぐさ・窓台','', beamLen(c).toFixed(2),'m');
   for (const k of c.layers){ const L=c.boards[k]; const nm=sideName(k);
     add('ボード',nm+'（'+oriJP(L.orient)+'）'+(L.mul>1?`＋ふかし壁`:''), `${L.board.n} ${L.bw}×${L.bl}`+(L.mul>1?`　同じ割付を${L.mul}面`:''), L.sheets,'枚');
     add('ボード',nm+' 割付ピース／ロス率', `張付面積 ${(L.used/1e6).toFixed(2)} m²`, `${L.list.length}片（切物 ${L.list.filter(b=>b.cut).length}）／${(L.loss*100).toFixed(1)}%`,''); }
@@ -4603,7 +4605,7 @@ function wallMat(c){ const out=[], add=(sec,name,spec,unit,q,area)=>{ if (q>0) o
   add('下地材','スタッド（通し）',stud,'本',(cnt('reg')+cnt('end')+cnt('corner'))*mul); add('下地材','スタッド（開口で切る）',stud,'本',cnt('cut')*mul); add('下地材','開口補強 縦枠',stud,'本',cnt('jamb')*mul);
   { const sp=c.studs.reduce((a,x)=>a+x.parts.reduce((b,[y0,y1])=>b+(y1-y0>0? Math.ceil((y1-y0)/600-1e-9)+1 : 0),0),0)*mul, kei=parseInt(stud)||0; add('下地材','スペーサー',kei? 'SP-'+kei : stud,'個',sp); }
   for (const it of lgsBars(c, mul, true)) add('下地材', it.name, it.spec, '本', it.q);   // 長さ÷定尺（端数のまま足して、表で切り上げる）
-  add('下地材','開口 まぐさ・窓台','','m',c.ops.reduce((a,o)=>a+(o.e-o.s)*((+o.sill||0)>0?2:1),0)/1000);
+  add('下地材','開口 まぐさ・窓台','','m',beamLen(c));
   for (const k of c.layers){ const L=c.boards[k]; add('ボード材',L.board.n,`${L.bw}×${L.bl}`,'枚',L.sheets,L.used/1e6); }
   for (const x of wallExtra(c)) add({bd:'ボード材',lgs:'下地材',sub:'副資材'}[x.sec], x.name, x.spec, x.unit, x.q);
   return out; }
@@ -4712,7 +4714,7 @@ function haulPlan(Q, opt=HAUL){ const bd=[], lgs=new Map(), unknown=[], put=(n,k
   for (const r of Q.rows){ if (r.unit!=='枚') continue; const q= Q.eng? ceilUp(r.t) : (r.w>0?ceilUp(r.w):0)+(r.c>0?ceilUp(r.c):0); if (!(q>0)) continue; const h=HAUL_BD.find(x=>x[0].test(r.name)), s=/(\d+)\s*×\s*(\d+)/.exec(r.spec||''); if (!h){ unknown.push(r.name); continue; }
     const k= s? (+s[1]*+s[2])/(h[3]? 910*1820 : 606*1820) : 1, kg=h[1]*k; bd.push({name:r.name, spec:r.spec, q, one:kg, kg:kg*q, per:h[2], carts:Math.ceil(q/h[2]-1e-9)}); }
   for (const m of Q.walls){ const c=computeWall(m), z=parseInt(c.st&&c.st.stud)||65, y=parseInt(c.st&&c.st.runner)||z, R=c.rows||1, len=f=>c.studs.filter(f).reduce((a,s)=>a+s.parts.reduce((b,[p,q])=>b+Math.max(0,q-p),0),0)/1000*R; if (c.studs.length) put(`スタッド ${z}形`, len(()=>true)*(HAUL_LG.stud[z]||1.15)); put(`ランナー ${y}形`, c.Ltot*2/1000*R*(HAUL_LG.runner[y]||0.93));
-    if (swayOf(c).length) put('振れ止め', swayLen(c)/1000*R*HAUL_LG.sway); const J=len(s=>s.kind==='jamb')+c.ops.reduce((a,o)=>a+(o.e-o.s)*((+o.sill||0)>0?2:1),0)/1000; if (J>0 && c.ops.length) put('開口補強材', J*(HAUL_LG.brace[z]||2.35)); }
+    if (swayOf(c).length) put('振れ止め', swayLen(c)/1000*R*HAUL_LG.sway); const J=len(s=>s.kind==='jamb')+beamLen(c); if (J>0 && c.ops.length) put('開口補強材', J*(HAUL_LG.brace[z]||2.35)); }
   for (const r of Q.ceils) for (const l of r.lines){ const L=(/L=([\d,]+)/.exec(l.spec)||[])[1], len=L? +L.replace(/,/g,'')/1000 : 0; if (/^野縁受け$/.test(l.name)) put('天井 野縁受け', l.q*len*HAUL_LG.CC); else if (l.name==='ダブル野縁') put('天井 野縁', l.q*len*HAUL_LG.CW); else if (l.name==='シングル野縁') put('天井 野縁', l.q*len*HAUL_LG.CS); else if (l.name==='吊りボルト') put('天井 吊りボルト', l.q*len*HAUL_LG.bolt); }
   const L=[...lgs].map(([name,kg])=>({name,kg})), bdKg=bd.reduce((a,x)=>a+x.kg,0), lgsKg=L.reduce((a,x)=>a+x.kg,0), tr=(kg,t)=>kg>0? Math.ceil(kg/(t*1000)-1e-9) : 0;
   return {bd, lgs:L, unknown:[...new Set(unknown)], bdKg, lgsKg, carts:bd.reduce((a,x)=>a+x.carts,0), bdTruck:tr(bdKg,opt.bd), lgsTruck:tr(lgsKg,opt.lgs), opt}; }
