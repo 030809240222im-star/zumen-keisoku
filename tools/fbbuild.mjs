@@ -20,7 +20,7 @@ export const rulesFor = owner => fs.readFileSync(path.join(FB, 'firestore.rules.
 export const TK_SRC = process.env.DXF_TAKEOFF_ROOT ? path.join(process.env.DXF_TAKEOFF_ROOT, 'app', 'material-estimate.html') : path.resolve(ROOT, '../../dxf-takeoff/app/material-estimate.html');
 export function takeoffEngine(){
   if (!fs.existsSync(TK_SRC)) return null;
-  let h = fs.readFileSync(TK_SRC, 'utf8').replace(/\r\n/g, '\n').replace(/<link[^>]+fonts\.googleapis[^>]*>/g, '');
+  let h = fs.readFileSync(TK_SRC, 'utf8').replace(/\r\n/g, '\n').replace(/<link\b[^>]*href\s*=\s*["']?(?:https?:)?\/\/[^>]*>/gi, '');   // 外のサイトを指す link（文字の部品・事前接続）は外す
   if (!h.includes('// 起動：')) throw new Error('積算の画面に「// 起動：」が見つかりません（組み込めません）');
   h = h.replace('// 起動：', () => 'window.__m={get S(){return S},compute,openFile,totals};\n// 起動：');
   // 枠の中の保存は、枠の中だけ（このアプリの端末の保存を汚さない）。他の画面への知らせも止める

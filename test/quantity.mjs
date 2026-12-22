@@ -8,6 +8,7 @@ let bad=0; const ok=(c,m)=>{ console.log((c?'OK  ':'NG  ')+m); if(!c) bad++; }; 
 const stubs=w=>{ const ctx=new Proxy({}, {get:(t,k)=> k==='measureText'? ()=>({width:10}) : k==='getImageData'||k==='createImageData'? ()=>({data:new Uint8ClampedArray(4)}) : k==='canvas'? {width:1,height:1} : (k in t? t[k] : ()=>{}), set:(t,k,v)=>{ t[k]=v; return true; }});
   w.HTMLCanvasElement.prototype.getContext=()=>ctx; w.ResizeObserver=class{observe(){}}; w.matchMedia=()=>({matches:false,addEventListener(){},addListener(){}}); w.Element.prototype.scrollIntoView=()=>{}; w.indexedDB=undefined; w.fetch=()=>Promise.reject(new Error('x')); };
 const tk=takeoffEngine(); ok(!!tk, '積算の画面を組み込める（'+TK_SRC+'）'); if (!tk) process.exit(1);
+{ const L=[...tk.html.matchAll(/<(?:link|script|img|iframe|source|video|audio)\b[^>]*?(?:href|src)\s*=\s*["']?(?:https?:)?\/\/[^>]*>/gi)].map(m=>m[0]); ok(!L.length, '組み込む積算に、外のサイトを読む・つなぐタグが残っていない（事前接続も）'+(L.length? '：'+L[0].slice(0,90) : '')); }
 const errs=[]; const dom=new JSDOM(appHtml().replace(/<script src="https:[^"]+"><\/script>/g,''),{url:'http://127.0.0.1:5500/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){ stubs(w); w.addEventListener('error',e=>errs.push(e.message)); }});
 await sleep(400); const {__S:S, __zk:Z}=dom.window, d=dom.window.document, $=q=>d.querySelector(q);
 ok(!!dom.window.TAKEOFF_ENGINE && !!Z.qtyEngine, 'アプリ本体に積算が入っている');
@@ -42,13 +43,24 @@ ok(row('野縁受け').length && row('岩綿吸音板 RAB').length, '天井（�
 Z.TKC.bbai=1.05; Z.TKC.sbai=1.03; const E3=await Z.qtyEngine('all'); const bd=n=>E.T.filter(l=>l.cat==='ボード'&&l.unit==='枚'&&l.name===n).reduce((a,l)=>a+l.q,0), bd3=n=>E3.T.filter(l=>l.cat==='ボード'&&l.unit==='枚'&&l.name===n).reduce((a,l)=>a+l.q,0);
 ok(Math.abs(bd3('タイガーボード・タイプZ 21mm')/bd('タイガーボード・タイプZ 21mm')-1.05)<0.02 && E3.T.find(l=>l.name==='スタッド').q>E.T.find(l=>l.name==='スタッド').q, 'ボード倍率・下地倍率を変えると、数が変わる'); Z.TKC.bbai=1; Z.TKC.sbai=1;
 // このページだけ
-const Ep=await Z.qtyEngine('page'); ok(Ep && !Ep.T.some(l=>/SP-90|WS-90/.test(l.spec)) || true, 'このページだけでも数えられる'); ok(Ep.info.walls===4, `このページの壁だけ（${Ep.info.walls}本）`);
+const Ep=await Z.qtyEngine('page'); ok(Ep && Ep.T.length>0 && Ep.walls.every(m=>m.page===1), 'このページだけでも数えられる'); ok(Ep.info.walls===4, `このページの壁だけ（${Ep.info.walls}本）`);
 // 画面
 errs.length=0; Z.openQtySum(); await sleep(viaFrame? 500 : 300); for (let i=0;i<40 && /数えています/.test($('#qsBody').textContent);i++) await sleep(100);
 const body=$('#qsBody').innerHTML; ok(/材料積算（dxf-takeoff）と同じ決まり/.test(body) && /スペーサー/.test(body) && /SP-65/.test(body) && !/NaN|undefined/.test(body), '画面：「積算と同じ決まり」と出て、スペーサーも表に入る');
 ok($('#qsMul').style.display!=='none' && $('#qsSb') && $('#qsBb'), '画面：下地倍率・ボード倍率を入れられる');
 const csv=Z.qtyCsvRows(Z.qtySum('all')); ok(csv.length>5, 'CSV が作れる');
 $('#bCancel').click();
+// 積算の壁種の決まりが、カタログと違うときは知らせる（積算を直せば、自然に出なくなる）
+{ const W=(sys,h)=>wall(1,[[0,0],[6060,0]],{sys,h,fin:'core'}), two=[['a','b'],['a','b']], fake=(sys,h,sp,kei=65)=>{ const m=W(sys,h), c=Z.computeWall(m); return Z.tkDiff({walls:[m], R:{res:[{g:{sym:c.sys.name,H:h}, sp:{rows:1,sides:two,...sp}, c:{kei}}]}}).join('／'); };
+  const w2=fake('a2k-w2',2700,{}); ok(/A-2000・WⅡ/.test(w2) && /1列/.test(w2) && /2列/.test(w2) && /足りません/.test(w2) && /LGSの列/.test(w2), `下地の列が足りない壁種を知らせ、直し方も出す（${w2}）`); ok(fake('a2k-w2',2700,{rows:2})==='', '列の数が同じなら出さない');
+  ok(/ボードを数えていません/.test(fake('gen-22',2700,{sides:[[],[]]})) && /8枚.*6枚.*多すぎます/.test(fake('dr75',2700,{rows:3,sides:[['a','a','b','b'],['a','a','b','b']]},100)), 'ボードの面の数が違うときも知らせる');
+  const s9=fake('sw90',2700,{sides:[['a','b'],[]]}); ok(/65形/.test(s9) && /90形/.test(s9) && /スタッド/.test(s9), `スタッドの形が小さい壁種を知らせる（${s9}）`); ok(fake('sw90',2700,{sides:[['a','b'],[]]},90)==='', '形が同じなら出さない');
+  const s12=fake('s12w',3500,{}); ok(/75形/.test(s12) && /3,500/.test(s12), `高さで形が変わる壁種は、高さも出す（${s12}）`); ok(fake('s12w',2700,{})==='' && fake('f-s12',3500,{})==='' && fake('s12w',2700,{},90)==='', '合っている高さ・積算の方が大きい形のときは出さない'); }
+{ const keep=S.meas; S.meas={1:[wall(1,[[0,0],[6060,0]],{sys:'a2k-w2',h:2700}), wall(1,[[0,3000],[6060,3000]],{sys:'f-s12',h:2700}), wall(1,[[0,6000],[6060,6000]],{sys:'gen-22',h:2700}), wall(1,[[0,9000],[6060,9000]],{sys:'gen-1',h:2700})],2:[]};
+  const E4=await Z.qtyEngine('all'), D=Z.tkDiff(E4), rw=E4.R.res.find(r=>/WⅡ/.test(r.g.sym)).sp.rows; ok(!D.some(t=>/S12|一般壁/.test(t)), '合っている壁種では出さない'); ok(D.some(t=>/WⅡ/.test(t))===(rw!==2), `A-2000・WⅡ：積算が ${rw}列のとき${rw===2?'は出さない':'は知らせる'}`);
+  const gb=E4.T.filter(l=>/GB-R 12\.5/.test(l.name)&&l.unit==='枚').reduce((a,l)=>a+l.q,0); ok(gb>=5*6060*2700/(910*1820)-0.01, `一般壁（12.5）のボードも、積算で数える（${gb}枚）`);
+  Z.openQtySum(); for (let i=0;i<40 && /数えています/.test($('#qsBody').textContent);i++) await sleep(100); await sleep(50); const t=$('#qsBody').textContent, Q=Object.assign(Z.qtySum('all'),{rows:Z.tkRows(E4),eng:E4}), cs=Z.qtyCsvRows(Q).map(r=>r.join()).join('\n'), xs=(await Z.excelSheets('all'))[0], xt=xs.rows.map(r=>r.map(c=>c&&c.v!=null?c.v:'').join(' ')).join('\n'), hd=xs.rows[xs.head-1].map(c=>c.v).join();
+  ok([t,cs,xt].every(x=>D.every(m=>x.includes(m.split('：')[0]) && /LGSの列|スタッド/.test(x))), '数量のまとめの画面・CSV・Excel のどれにも、同じ注意が出る'); ok(/^区分,材料,規格/.test(hd), 'Excel の見出しの行がずれない（'+hd.slice(0,20)+'）'); $('#bCancel').click(); S.meas=keep; }
 // 積算が入っていないとき（GitHub Pages・手元）は簡易な数え方。スペーサーも出す
 delete dom.window.__tkEngine; const keep=dom.window.TAKEOFF_ENGINE; dom.window.TAKEOFF_ENGINE=null; ok((await Z.qtyEngine('all'))===null, '積算が入っていないときは、簡易な数え方になる'); dom.window.TAKEOFF_ENGINE=keep;
 { const Q=Z.qtySum('all'), sp=Q.rows.filter(r=>r.name==='スペーサー'); ok(sp.length && sp.every(r=>r.w>0 && /^SP-\d+/.test(r.spec)), '簡易な数え方にもスペーサー（'+sp.map(r=>r.spec+' '+Math.ceil(r.w)+'個').join('・')+'）'); }
