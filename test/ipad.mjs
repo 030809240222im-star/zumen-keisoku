@@ -10,6 +10,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'NG  ') + m); if (!c) bad++; }; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'zumen-ipad-'));
 
+// ---- 古い iPad（iPadOS 15〜16.3）の Safari で、アプリ全体が読めなくなる書き方がないか（1か所でもあると、開かない）----
+{ const t = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8') + fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'firebase/src/shell.js'), 'utf8'), at = re => { const m = re.exec(t); return m ? '：' + t.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\s+/g, ' ') : ''; };
+  for (const [n, re] of [['後読みの正規表現（Safari 16.4 から）', /\(\?<[!=]/], ['static ブロック（Safari 16.4 から）', /\bstatic\s*\{/], ['正規表現の v（Safari 17 から）', /\/[dgimsuy]*v[dgimsuy]*\.(?:test|exec)\(/], ['requestIdleCallback（Safari に無い）', /requestIdleCallback\(/]]) ok(!re.test(t), '古い iPad で止まる書き方がない：' + n + at(re)); }
+
 // ---- 試しの図面：1ページ目は線が多い、2・3ページ目は軽い ----
 const LINES = +process.env.LINES || 350000;
 const {PDFDocument, StandardFonts, PDFName, rgb} = req(path.join(ROOT, 'lib/pdf-lib.min.js'));
