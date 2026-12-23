@@ -23,6 +23,10 @@ for (const [sys,f] of [['dr65',2],['dr75',3],['dr80',4]]){ const r=mat(sys); ok(
   ok(near(r.area('タイプZ 21'),A*3,.05) && r.q('タイプZ 21')>=Math.ceil(A*3/(0.606*1.82)), `A60：ボードが数えられる（${r.q('タイプZ 21')}枚・${r.area('タイプZ 21').toFixed(1)}㎡）`);
   ok(r.q('ランナー')>0 && r.q('スタッド')===0 && r.q('振れ止め')===0, `A60：ランナーだけ（${r.q('ランナー')}）。スタッド・振れ止めはない`);
   const js=r.c.layers.map(k=>new Set(r.c.boards[k].list.flatMap(p=>[p.x,p.x+p.w]).filter(x=>x>1&&x<L-1).map(Math.round))); let mn=1e9; for (let i=0;i<2;i++) for (const a of js[i]) for (const b of js[i+1]) mn=Math.min(mn,Math.abs(a-b)); ok(mn>=100, `A60：各層の縦目地は100以上ずれる（最小 ${mn}）`); }
+// ---- 2026-12-23 に足した一般壁：捨て貼り・上貼りのボードと面の数 ----
+for (const [sys,L2] of [['gen-91',[['タイガーボード 9.5',1],['タイガーボード 12.5',1]]],['gen-92',[['タイガーボード 9.5',2],['タイガーボード 12.5',2]]],['gen-hc2',[['ハイクリンボード 12.5',2]]],['gen-wp2',[['防水ボード 12.5',2]]]]){ const r=mat(sys);
+  ok(L2.every(([n,k])=>near(r.area(n),A*k,.05)) && r.c.layers.length===L2.reduce((a,x)=>a+x[1],0), `${r.c.sys.name}：${L2.map(([n,k])=>n+' '+(A*k).toFixed(1)+'㎡').join('・')}（@${r.c.pitch}）`); }
+ok(/下張/.test(mat('gen-92').c.layers.find(k=>/9\.5/.test(mat('gen-92').c.boards[k].board.n))||''), '9.5 が捨て貼り、12.5 が上貼り');
 // ---- 敷目板・吸音材 ----（敷目板は 45×1,820。中間は片側・壁の両端は両側＝積算と同じ）
 { const r=mat('a2k-sk'), n=(r.c.studs.length+2)*Math.ceil(H/1820); ok(r.q('敷目板')===n && n===46, `敷目板タイプ：45×1,820 が ${n}枚（スタッド ${r.c.studs.length}本＋両端2）×${Math.ceil(H/1820)}枚（${r.q('敷目板')}）`); ok(mat('a2k').q('敷目板')===0, '敷目板のない壁種では数えない'); }
 { const g=s=>mat(s).q('吸音材'); ok(near(g('a2k'),A,.05) && near(g('a2k-60'),A*2,.05) && near(g('a2k-sk-60'),A*2,.05) && g('s12t')===0 && g('f-s12')===0, `吸音材：WⅠ ${g('a2k').toFixed(1)}㎡・WⅠ-60 は2枚 ${g('a2k-60').toFixed(1)}㎡・敷目板タイプ-60 も2枚 ${g('a2k-sk-60').toFixed(1)}㎡・吸音材なしの壁種は 0`); }

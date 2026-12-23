@@ -30,6 +30,9 @@ a.ceil={ser:25}; r=Z.ceilCalc(a); ok(sp(r,'野縁受け')==='CC-25 L=5,000' && s
 a.ceil={low:'GB-R9.5', up:'RAB12'}; r=Z.ceilCalc(a); ok(near(q(r,'岩綿吸音板 RAB'),80) && sp(r,'岩綿吸音板 RAB')==='t=12' && near(q(r,'ビス'),80/(0.91*1.82)*36), '捨て貼り GB-R9.5＋上貼り 岩綿吸音板12：岩綿は m² で80');
 a.ceil={low:'GB-R9.5', up:'GB-R9.5'}; r=Z.ceilCalc(a); ok(near(q(r,'ステープル'),80/(0.91*1.82)*150), '上貼りの石膏ボードはステープル 419J を1枚150本');
 a.ceil={low:'', up:''}; r=Z.ceilCalc(a); ok(!r.lines.some(l=>l.cat==='ボード') && q(r,'野縁受け')>0, 'ボードなしにすると、下地だけ数える');
+a.ceil={low:'GB-R9.5', up:'ST9'}; r=Z.ceilCalc(a); ok(near(q(r,'ソーラトン平板 9mm'),80/3.24) && r.lines.some(l=>l.unit==='箱') && q(r,'シングル野縁')>0, 'ソーラトン平板 9mm：18枚入 3.24㎡/箱 → 80㎡で 25箱');
+a.ceil={low:'GYL9.5', up:''}; r=Z.ceilCalc(a); ok(near(q(r,'タイガージプトーン・ライト 9.5mm'),80/(0.455*0.91*8)) && r.note.some(n=>/突付貼り/.test(n)), 'ジプトーン・ライト：8枚入 → 25箱。捨貼りのままなら張り方を知らせる');
+a.ceil={low:'SG15', up:''}; r=Z.ceilCalc(a); ok(!r.lines.some(l=>l.cat==='天井') && r.note.some(n=>/Tバー/.test(n)), 'システム天井は、在来の下地を数えない（断りを出す）');
 a.ceil={on:false}; ok(!Z.ceilCalc(a).on && !Z.ceilCalc(a).lines.length, '「数える」を外すと数えない');
 delete a.ceil; const c=Object.assign({id:id++,page:1,kind:'circle',name:'円',pts:[{x:0,y:0},{x:2000,y:0}]}); ok(near(Z.ceilCalc(c).A,Math.PI*4,1e-3), '円の面積も天井として数える（半径2m＝12.57㎡）');
 S.meas[2]=[Object.assign(rect(0,0,5000,5000),{page:2})]; ok(!Z.ceilCalc(S.meas[2][0]).on && Z.ceilCalc(S.meas[2][0]).why==='縮尺が決まっていない', '縮尺のないページは数えない'); S.meas[2]=[];
@@ -41,7 +44,7 @@ let src=fs.readFileSync(APP,'utf8'); src=src.replace('// 起動：','window.__m=
 const edom=new JSDOM('<!doctype html><html><head><meta charset="utf-8"></head><body>'+src+'</body></html>',{url:'https://zairyo.test/',runScripts:'dangerously',pretendToBeVisual:true});
 await sleep(150); const M=edom.window.__m;
 // 部屋：いろいろな張り方・野縁・ボード・CH・大きさ
-const KINDS=['捨貼り','突付貼り','目透し貼り','スパンドレル'], BDS=[['GB-R9.5',''],['GB-R12.5','RAB12'],['GB-F15','GB-R9.5'],['','GB-S12.5'],['GB-R9.5','RAB9'],['','']];
+const KINDS=['捨貼り','突付貼り','目透し貼り','スパンドレル'], BDS=[['GB-R9.5',''],['GB-R12.5','RAB12'],['GB-F15','GB-R9.5'],['','GB-S12.5'],['GB-R9.5','RAB9'],['',''],['GYL9.5',''],['GYU9.5',''],['GB-R9.5','ST9'],['GB-R12.5','ST12'],['GB-R9.5','SC12'],['GB-S12.5','NT12'],['SG15',''],['HC9.5','']];
 S.stexts={}; S.ceilDef.H=3800; const rooms=[]; let n=0;
 for (const k of KINDS) for (const ser of [19,25]) for (const [low,up] of BDS){ n++; const w=2000+n*137, h=1500+n*91;
   rooms.push(rect((n%10)*12000,Math.floor(n/10)*12000,w,h,{kind:k,ser,low,up,ch:2200+(n%7)*100},`部屋${n}`)); }

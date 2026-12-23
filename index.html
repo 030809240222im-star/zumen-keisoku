@@ -2233,7 +2233,8 @@ function showText(title, text){
   $('#dlg textarea').value=text; $('#bCancel').onclick=closeModal; $('#modal').classList.add('show'); setTimeout(()=>$('#dlg textarea').select(),30);
 }
 // 今回の版で変わった点（初めて開いたときに案内し、使い方からも見られる）
-const NEWS=[['縮尺を、図面の寸法で確かめます','寸法の数字と寸法線の長さを照らし合わせます。図面枠の「1/200」などと食い違うときは、寸法に合う縮尺にして知らせます。部分詳細図（S=1/10 など）は紫の点線で囲み、中を測るとその縮尺で計算します。'],
+const NEWS=[['天井の仕様と一般壁を増やしました','天井の捨て貼り・上貼りで、ジプトーン・ソーラトン・ハイクリンボードを選べます（箱の数で出ます）。壁は、一般壁に 9.5+12.5 の片面・両面、ハイクリン 12.5 両面、防水（シージング）12.5 両面を足しました。'],
+ ['縮尺を、図面の寸法で確かめます','寸法の数字と寸法線の長さを照らし合わせます。図面枠の「1/200」などと食い違うときは、寸法に合う縮尺にして知らせます。部分詳細図（S=1/10 など）は紫の点線で囲み、中を測るとその縮尺で計算します。'],
   ['🔎 点検','縮尺の食い違い・高さの入れ忘れ・二重に測った壁・未確認の開口などを探し、その場で直せます。'],
   ['💼 作業PDF（続きができるPDF）','どのPDFソフトでも計測入りで見え、このアプリで開くと続きができます。PC・iPad の引っ越し、仲間への引き渡し、控えに使えます（「書き出し」から）。'],
   ['🔄 改訂図の比較','新しい版に、前の版の計測をそのまま写します。消えた線は赤・増えた線は青で示し、測り直しが要る計測だけを知らせます。'],
@@ -2296,10 +2297,10 @@ const BOARDS={
   TBZWR21:{n:'タイガーボード・タイプZ-WR 21mm', t:21, w:606, l:1820, kg:16.4, cat:'zwr', lens:[1820]},
   TB9:{n:'タイガーボード 9.5mm', t:9.5, w:910, l:1820, kg:6.6, cat:'tb', gen:true},
   TB12:{n:'タイガーボード 12.5mm', t:12.5, w:910, l:1820, kg:8.5, cat:'tb', gen:true},
-  HC9:{n:'タイガーハイクリンボード 9.5mm', t:9.5, w:910, l:1820, cat:'hc', gen:true},
-  HC12:{n:'タイガーハイクリンボード 12.5mm', t:12.5, w:910, l:1820, cat:'hc', gen:true},
-  WP9:{n:'タイガー防水ボード 9.5mm', t:9.5, w:910, l:1820, cat:'wp', gen:true},
-  WP12:{n:'タイガー防水ボード 12.5mm', t:12.5, w:910, l:1820, cat:'wp', gen:true},
+  HC9:{n:'タイガーハイクリンボード 9.5mm', t:9.5, w:910, l:1820, kg:6.6, cat:'hc', gen:true},
+  HC12:{n:'タイガーハイクリンボード 12.5mm', t:12.5, w:910, l:1820, kg:8.5, cat:'hc', gen:true},
+  WP9:{n:'タイガー防水ボード 9.5mm', t:9.5, w:910, l:1820, kg:6.8, cat:'wp', gen:true},
+  WP12:{n:'タイガー防水ボード 12.5mm', t:12.5, w:910, l:1820, kg:8.9, cat:'wp', gen:true},
   PB9:{n:'タイガーピッチボード 9.5mm', t:9.5, w:910, l:1820, cat:'pitch', gen:true},
   PB12:{n:'タイガーピッチボード 12.5mm', t:12.5, w:910, l:1820, cat:'pitch', gen:true},
 };
@@ -2338,6 +2339,11 @@ const W_ROWS=[
  ['gen-2','一般壁 12.5 両面','一般壁','一般',null,90,22,'','','TB12','TB12','共通',303,'J',2,null,'','',1],
  ['gen-11','一般壁 12.5+12.5 片面','一般壁','一般',null,90,21,'','','TB12','TB12','共通',455,'J',1,null,'','',2],
  ['gen-22','一般壁 12.5+12.5 両面','一般壁','一般',null,115,38,'','','TB12','TB12','共通',455,'J',2,null,'','',2],
+ // 2026-12-23 追加：捨て貼り 9.5＋上貼り 12.5、ハイクリン、防水（シージング）
+ ['gen-91','一般壁 9.5+12.5 片面','一般壁','一般',null,87,19,'','','TB12','TB9','共通',455,'J',1,null,'','',2],
+ ['gen-92','一般壁 9.5+12.5 両面','一般壁','一般',null,109,34,'','','TB12','TB9','共通',455,'J',2,null,'','',2],
+ ['gen-hc2','一般壁 ハイクリン12.5 両面','一般壁','一般',null,90,22,'','','HC12','HC12','共通',303,'J',2,null,'','',1],
+ ['gen-wp2','一般壁 防水（シージング）12.5 両面','一般壁','一般',null,90,23,'','','WP12','WP12','共通',303,'J',2,null,'','',1],
  ['a2k','A-2000・WⅠ','A-2000・WⅠ','遮音',56,136,62,'0473-1(2)','0260','TSH9','TBZ21','千鳥',303,'A',2,7,'【認定書】A-2000・WI.pdf','GW24k 50mm'],
  ['a2k-ac','A-2000・WⅠ アクリア仕様','A-2000・WⅠ','遮音',56,136,62,'0473-1(2)','0260','TSH9','TBZ21','千鳥',303,'A',2,8,'【認定書】A-2000・WIアクリア仕様.pdf','アクリア14k 50mm'],
  ['a2k-s','A-2000・WⅠ-S（生活音対策）仕様','A-2000・WⅠ','遮音',57,137,63,'0473-1(2)','0260','TSH9','TBZ21','千鳥',303,'A',2,8,'【認定書】A-2000・WI-S（生活音対策）仕様.pdf','GW24k 50mm'],
@@ -4018,7 +4024,8 @@ const DXF_SPEC={'a2k':'A2000WI','a2k-ac':'A2000WI_A','a2k-s':'A2000WI_S','a2k-me
   's12w':'S12WI','s12w-ac':'S12WI_A','s12w-s':'S12WI_S','s12w-me':'S12WI_meto','s12w-sk':'S12WI_shiki','s12w-sk-ac':'S12WI_shiki_A','s12w-sk-s':'S12WI_shiki_S','s12w-sk-me':'S12WI_shiki_meto','s12t':'S12T',
   'hwz':'HZWI','hwz-ac':'HZWI_A','hwz-s':'HZWI_S','hwz-me':'HZWI_meto','hwz-sk':'HZWI_shiki','hwz-sk-ac':'HZWI_shiki_A','hwz-sk-s':'HZWI_shiki_S','hwz-sk-me':'HZWI_shiki_meto','hwzt':'HZT',
   'dr65':'Dreamy65','dr75':'Dreamy75','dr80':'Dreamy80','sw1':'Swall1','sw90':'Swall90','f-s12':'S12','f-s12-me':'S12meto','f-hwz':'HZ','f-hwz-me':'HZ_meto','f-b15':'B15','f-b15-me':'B15meto','f-swa':'SWA','f-swa-me':'SWA_meto','f-gr1':'GR1','f-a60':'A60',
-  'gen-1':'GBR_k1p1','gen-2':'GBR_rp1','gen-11':'GBR_k1p2','gen-22':'GBR_rp2'};   // 一般壁（GB-R 12.5）
+  'gen-1':'GBR_k1p1','gen-2':'GBR_rp1','gen-11':'GBR_k1p2','gen-22':'GBR_rp2',   // 一般壁（GB-R 12.5）
+  'gen-91':'GBR95_k1p2','gen-92':'GBR95_rp2','gen-hc2':'GBRHC_rp1','gen-wp2':'GBRS_rp1'};   // 積算 v87 から
 function takeoffWork(onlyPage){ const inPg=m=>onlyPage==null || m.page===onlyPage;
   const head=['No','含む','番号','壁符号','種別','長さ(mm)','高さ(mm)','面積(m2)','建具/開口符号','開口幅(mm)','開口高さ(mm)','開口上面積(m2)','開口種別','始点X','始点Y','終点X','終点Y','ボード高さ(mm)','直交L(か所)'];
   const rows=[head], syms=new Map(), wno=wallNoMap(), r1=v=>Math.round(v*10)/10, r3=v=>Math.round(v*1000)/1000;
@@ -4427,25 +4434,34 @@ const CEIL_STD={'捨貼り':{CC:30,CW:20,CS:50,SC:300,WC:100,SJ:50,WJ:20,CJ:30,H
  '突付貼り':{CC:30,CW:60,CS:60,SC:320,WC:320,SJ:60,WJ:60,CJ:30,H:160,B:160,N:320,p:'ボード 455 の割付・野縁 @227.5'},
  '目透し貼り':{CC:30,CW:30,CS:50,SC:300,WC:180,SJ:50,WJ:30,CJ:30,H:160,B:160,N:320,p:'ボード 910 の割付・野縁 @303'},
  'スパンドレル':{CC:30,CW:0,CS:80,SC:500,WC:0,SJ:70,WJ:0,CJ:30,H:160,B:160,N:320,p:'シングル野縁 @450'}};
-const CEIL_KINDS=Object.keys(CEIL_STD), CEIL_LOW=['GB-R9.5','GB-R12.5','GB-F12.5','GB-F15','GB-S9.5','GB-S12.5'], CEIL_UP=[...CEIL_LOW,'RAB9','RAB12','RAB15'];
+const CEIL_KINDS=Object.keys(CEIL_STD), CEIL_BASE=['GB-R9.5','GB-R12.5','GB-F12.5','GB-F15','GB-S9.5','GB-S12.5'], CEIL_LOW=[...CEIL_BASE,'HC9.5','GYL9.5','GYU9.5','SG15'], CEIL_UP=[...CEIL_BASE,'ST9','ST12','SC12','NT12','RAB9','RAB12','RAB15'];
+// 天井の仕上材（箱で発注する物は box＝1箱の枚数）。積算（dxf-takeoff）の FIN と同じ表。変えたらもう片方も
+const CEIL_FIN={'GYL9.5':{name:'タイガージプトーン・ライト 9.5mm',lab:'ジプトーン・ライト 9.5mm（直張り）',thk:9.5,size:'455×910',wh:[455,910],box:8,sc:9},'GYU9.5':{name:'ジプトーン・ウルトラライト 9.5mm',lab:'ジプトーン・ウルトラライト 9.5mm（直張り）',thk:9.5,size:'455×910',wh:[455,910],box:8,sc:9},
+  ST9:{name:'ソーラトン平板 9mm',thk:9,size:'300×600',wh:[300,600],box:18},ST12:{name:'ソーラトン平板 12mm',thk:12,size:'300×600',wh:[300,600],box:18},SC12:{name:'ソーラトンキューブ 12mm',thk:12,size:'300×600',wh:[300,600],box:18},NT12:{name:'ソーラトン不燃軒天 12mm',thk:12,size:'300×600',wh:[300,600],box:18},
+  SG15:{name:'グリッド天井用ソーラトン 15mm',lab:'グリッド用ソーラトン 15mm（システム天井）',thk:15,size:'592×592',wh:[592,592],box:10},'HC9.5':{name:'タイガーハイクリンボード 9.5mm',thk:9.5}};
+const isGrid=bd=>String(bd||'').split('+').includes('SG15');
 const BD_CODE={'GB-R':'普通せっこうボード','GB-F':'強化せっこうボード','GB-S':'シージングせっこうボード','GB-H':'硬質せっこうボード','GB-RH':'硬質せっこうボード','GB-NC':'不燃積層せっこうボード','GB-D':'化粧せっこうボード'}, BD_SHEET={'3×6':[910,1820],'2×6':[606,1820]};
 const nfj=(v,d=0)=>(+v||0).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d}), ceilUp=v=>Math.ceil(v-1e-9);
-function ceilBoard(id){ const r=/^([A-Z]+(?:-[A-Z]+)?)\s*(\d+(?:\.\d+)?)$/.exec(id)||[], c=r[1]||id, t=+r[2]||0, nm=BD_CODE[c], size= c==='GB-F'&&t>=21? '2×6' : '3×6', hard= c==='GB-H'||c==='GB-RH';
+function ceilBoard(id){ const F= own(CEIL_FIN,id)? CEIL_FIN[id] : null; if (F && F.box) return {id, name:F.name, thk:F.thk, size:F.size, wh:F.wh, box:F.box, screw:F.sc?['3.5×22',F.sc]:null, staple:null};
+  if (F) return {...ceilBoard('GB-R'+F.thk), id, name:F.name};
+  const r=/^([A-Z]+(?:-[A-Z]+)?)\s*(\d+(?:\.\d+)?)$/.exec(id)||[], c=r[1]||id, t=+r[2]||0, nm=BD_CODE[c], size= c==='GB-F'&&t>=21? '2×6' : '3×6', hard= c==='GB-H'||c==='GB-RH';
   return {id, name: nm? `${nm} ${c} ${t}mm` : id, thk:t, size, wh:BD_SHEET[size],
     screw: t===9.5?['3.5×22',36]:t===12.5?['3.5×25',36]:t===15?['3.5×28',36]:t===21&&size==='2×6'?['3.5×32',28]:null,
     staple: hard?['419MA(N)',150]:t===21?['432MA(N)',100]:t===15?['425J',150]:t===12.5?['422J',150]:t===9.5?['419J',150]:null}; }
-const bdLabel=id=>!id? 'なし' : /^RAB/.test(id)? `岩綿吸音板 RAB ${id.slice(3)}mm` : (b=>`${id}（${b.name.replace(/ GB-\w+ /,' ')}）`)(ceilBoard(id));
+const bdLabel=id=>!id? 'なし' : own(CEIL_FIN,id)? (CEIL_FIN[id].lab||CEIL_FIN[id].name) : /^RAB/.test(id)? `岩綿吸音板 RAB ${id.slice(3)}mm` : (b=>`${id}（${b.name.replace(/ GB-\w+ /,' ')}）`)(ceilBoard(id));
 // 1か所の数量（dxf-takeoff の ceLines と同じ。ボード倍率は1）
 function ceilLines(A, kindN, ser, L, bd, loss){
   const T=CEIL_STD[kindN]||CEIL_STD['捨貼り'], f=1+(+loss||0)/100, k=A/100*f, out=[], add=(cat,name,spec,unit,q,basis)=>{ if (q>0) out.push({cat,name,spec,unit,q,basis}); };
   const b=`${nfj(A,2)}㎡÷100×`, lo=+loss? `×（1＋ロス${loss}%）` : '', s25=ser===25;
+  if (!isGrid(bd)){   // システム天井（グリッド）は、在来の下地を数えない
   add('天井','野縁受け',`CC-${ser} L=5,000`,'本',T.CC*k,`${b}${T.CC}本${lo}｜${kindN}（${T.p}）`); add('天井','ダブル野縁',`CW-${ser} L=5,000`,'本',T.CW*k,`${b}${T.CW}本${lo}`); add('天井','シングル野縁',`CS-${ser} L=5,000`,'本',T.CS*k,`${b}${T.CS}本${lo}`);
   add('天井','シングルクリップ','SC（0.6）','個',T.SC*k,`${b}${T.SC}個${lo}`); add('天井','ダブルクリップ','WC（0.6）','個',T.WC*k,`${b}${T.WC}個${lo}`);
   add('天井','野縁ジョイント（シングル）',s25?'25SJ':'SJ','個',T.SJ*k,`${b}${T.SJ}個${lo}`); add('天井','野縁ジョイント（ダブル）',s25?'25WJ':'WJ','個',T.WJ*k,`${b}${T.WJ}個${lo}`); add('天井','野縁受けジョイント','CJ','個',T.CJ*k,`${b}${T.CJ}個${lo}`);
-  add('天井','ハンガー','H','個',T.H*k,`${b}${T.H}個${lo}`); add('天井','吊りボルト',`W3/8（3分） L=${nfj(L)}`,'本',T.B*k,`${b}${T.B}本${lo}｜長さ ${nfj(L)}`); add('天井','ナット','W3/8（3分）','個',T.N*k,`${b}${T.N}個${lo}`);
+  add('天井','ハンガー','H','個',T.H*k,`${b}${T.H}個${lo}`); add('天井','吊りボルト',`W3/8（3分） L=${nfj(L)}`,'本',T.B*k,`${b}${T.B}本${lo}｜長さ ${nfj(L)}`); add('天井','ナット','W3/8（3分）','個',T.N*k,`${b}${T.N}個${lo}`); }
   if (bd) String(bd).split('+').filter(Boolean).forEach((id,li)=>{
     if (/^RA[BG]/.test(id)){ const t=id.replace(/^RA[BG]/,''), c=id.slice(0,3); add('ボード',c==='RAB'?'岩綿吸音板 RAB':c,'t='+t,'m²',A*f,`天井 ${nfj(A,2)}㎡${lo}（枚の大きさが分からないので m²。接着材・ステープルは入っていません）`); return; }
-    const K=ceilBoard(id), ua=K.wh[0]*K.wh[1]/1e6, sh=A/ua*f; add('ボード',K.name,K.size,'枚',sh,`天井 ${nfj(A,2)}㎡÷${nfj(ua,4)}㎡×ボード倍率1${lo}`);
+    const K=ceilBoard(id), ua=K.wh[0]*K.wh[1]/1e6, sh=A/ua*f; if (K.box) add('ボード',K.name,`${K.size}（${K.box}枚入）`,'箱',sh/K.box,`天井 ${nfj(A,2)}㎡÷${nfj(ua*K.box,2)}㎡/箱${lo}${/^(ST|SC|NT)/.test(id)?'（接着材・ステープルは入っていません）':''}`);
+    else add('ボード',K.name,K.size,'枚',sh,`天井 ${nfj(A,2)}㎡÷${nfj(ua,4)}㎡×ボード倍率1${lo}`);
     if (li===0){ if (K.screw) add('副資材','ビス',K.screw[0],'本',sh*K.screw[1],`天井ボード ${nfj(sh,1)}枚×${K.screw[1]}本/枚（目安）`); }
     else if (K.staple) add('副資材','ステープル',K.staple[0],'本',sh*K.staple[1],`天井ボード 上張り ${nfj(sh,1)}枚×${K.staple[1]}本/枚（目安）`); });
   return out;
@@ -4482,7 +4498,7 @@ function ceilCalc(m){
   const fz= C.H&&ch? C.H-ch-(+D.slabT||0) : 0, bs=+D.bolt||100, L= fz>0? Math.max(300, ceilUp(fz/bs)*bs) : 1000;
   const why= m.inc===false? '合計に含めない' : !sc? '縮尺が決まっていない' : !(A>0)? '面積がない' : '';
   const on= C.on && !why, bd=[C.low,C.up].filter(Boolean).join('+');
-  const note=[fz>=1500?'懐 1.5m 以上：吊りボルトの補強（水平つなぎ・ブレース）が要る（数量に入っていません）':'', !C.H?'階高が分からないため、吊りボルトは 1,000':!ch?'CH が分からないため、吊りボルトは 1,000':fz<=0?'階高が CH＋スラブ厚より小さいため、吊りボルトは 1,000':''].filter(Boolean);
+  const grid=isGrid(bd), note=[grid?'システム天井：Tバーなどの下地は数量に入っていません':'', /^GY/.test(C.low||'')&&C.kind==='捨貼り'?'ジプトーンの直張り：張り方を「突付貼り」（ボード 455 の割付）にすると、野縁の数が合います':'', grid?'':fz>=1500?'懐 1.5m 以上：吊りボルトの補強（水平つなぎ・ブレース）が要る（数量に入っていません）':'', grid?'':!C.H?'階高が分からないため、吊りボルトは 1,000':!ch?'CH が分からないため、吊りボルトは 1,000':fz<=0?'階高が CH＋スラブ厚より小さいため、吊りボルトは 1,000':''].filter(Boolean);
   return {m, ...C, A, per, ch, chSrc: C.ch? '手入力' : auto? '図面の文字' : '', fz, L, why, on, bd, note, lines: on? ceilLines(A, C.kind, C.ser, L, bd, D.loss) : []};
 }
 // 材料ごとに足してから切り上げる（積算の合計と同じ）
@@ -4711,7 +4727,7 @@ const HAUL_BD=[[/グラスロック/,11.1,60,1],[/スーパーハード/,19.2,40
 const HAUL_LG={stud:{100:1.38,90:1.31,75:1.22,65:1.15,50:1.05}, runner:{100:1.16,90:1.09,75:1.0,65:0.93,50:0.85}, brace:{100:4.1,90:3.33,75:3.28,65:2.35,50:1.3}, sway:0.39, CC:0.56, CW:0.41, CS:0.30, bolt:0.4};
 const HAUL=(()=>{ const d={bd:4,lgs:8}; try{ const j=JSON.parse(localStorage.getItem('pdfmeasure:haul')||'{}'); for (const k in d) if ([2,4,8,10].includes(+j[k])) d[k]=+j[k]; }catch(e){} return d; })();
 function haulPlan(Q, opt=HAUL){ const bd=[], lgs=new Map(), unknown=[], put=(n,kg)=>{ if (kg>0) lgs.set(n,(lgs.get(n)||0)+kg); };
-  for (const r of Q.rows){ if (r.unit!=='枚') continue; const q= Q.eng? ceilUp(r.t) : (r.w>0?ceilUp(r.w):0)+(r.c>0?ceilUp(r.c):0); if (!(q>0)) continue; const h=HAUL_BD.find(x=>x[0].test(r.name)), s=/(\d+)\s*×\s*(\d+)/.exec(r.spec||''); if (!h){ unknown.push(r.name); continue; }
+  for (const r of Q.rows){ if (r.unit==='箱' && /ジプトーン|ソーラトン/.test(r.name)) unknown.push(r.name+'（箱）'); if (r.unit!=='枚') continue; const q= Q.eng? ceilUp(r.t) : (r.w>0?ceilUp(r.w):0)+(r.c>0?ceilUp(r.c):0); if (!(q>0)) continue; const h=HAUL_BD.find(x=>x[0].test(r.name)), s=/(\d+)\s*×\s*(\d+)/.exec(r.spec||''); if (!h){ unknown.push(r.name); continue; }
     const k= s? (+s[1]*+s[2])/(h[3]? 910*1820 : 606*1820) : 1, kg=h[1]*k; bd.push({name:r.name, spec:r.spec, q, one:kg, kg:kg*q, per:h[2], carts:Math.ceil(q/h[2]-1e-9)}); }
   for (const m of Q.walls){ const c=computeWall(m), z=parseInt(c.st&&c.st.stud)||65, y=parseInt(c.st&&c.st.runner)||z, R=c.rows||1, len=f=>c.studs.filter(f).reduce((a,s)=>a+s.parts.reduce((b,[p,q])=>b+Math.max(0,q-p),0),0)/1000*R; if (c.studs.length) put(`スタッド ${z}形`, len(()=>true)*(HAUL_LG.stud[z]||1.15)); put(`ランナー ${y}形`, c.Ltot*2/1000*R*(HAUL_LG.runner[y]||0.93));
     if (swayOf(c).length) put('振れ止め', swayLen(c)/1000*R*HAUL_LG.sway); const J=len(s=>s.kind==='jamb')+beamLen(c); if (J>0 && c.ops.length) put('開口補強材', J*(HAUL_LG.brace[z]||2.35)); }
@@ -5246,7 +5262,7 @@ function hdrScrollHint(el){ if (!el) return; const f=()=>{ const sl=el.scrollLef
 hdrScrollHint(document.querySelector('header>.rightgrp')); hdrScrollHint($('#row2'));
 
 // ---- 前の版を使っていた端末で、新しい版を初めて開いたとき ----
-try{ const seen=localStorage.getItem('pdfmeasure:ver'); let used=false; for (let i=0;i<localStorage.length;i++){ const k=localStorage.key(i)||''; if (k.startsWith('pdfmeasure:') && k!=='pdfmeasure:ver') used=true; } localStorage.setItem('pdfmeasure:ver',APP_VER); if (used && seen!==APP_VER) notice('news',{lv:'info', text:`新しくなりました（${APP_VER}）。縮尺の確かめ方と、一部の壁の数量が変わっています。`, acts:[['変わった点を見る',openNews,1]]}); }catch(e){}
+try{ const seen=localStorage.getItem('pdfmeasure:ver'); let used=false; for (let i=0;i<localStorage.length;i++){ const k=localStorage.key(i)||''; if (k.startsWith('pdfmeasure:') && k!=='pdfmeasure:ver') used=true; } localStorage.setItem('pdfmeasure:ver',APP_VER); if (used && seen!==APP_VER) notice('news',{lv:'info', text:`新しくなりました（${APP_VER}）。縮尺の確かめ方・一部の壁の数量・選べる天井と壁が変わっています。`, acts:[['変わった点を見る',openNews,1]]}); }catch(e){}
 // ---- 単独Webアプリ（PWA）：オフラインでも起動できるように Service Worker を登録 ----
 if (STANDALONE && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && document.querySelector('link[rel=manifest]')) {
   addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').then(reg=>{
