@@ -73,7 +73,7 @@ PDF・画像の図面上で、距離・連続線・面積・円弧（R切替点�
 
 ## 数量のまとめ（2026-11-27 から）
 - 「📋 数量」（`openQtySum`）：壁と天井の下地材・ボード材・副資材を、材料・規格ごとに「壁・天井・合計」で出す。
-- **積算と同じ決まり（2026-11-27 ユーザーの決定）**：Firebase の公開先では、材料積算の画面（`../../dxf-takeoff/app/material-estimate.html`）を `tools/fbbuild.mjs`（`takeoffEngine`・`appHtml`）がアプリ本体に組み込み（`window.TAKEOFF_ENGINE`）、見えない枠（`tkEngine`）で動かして、作業データ（`takeoffWork`）を読ませて数える（`qtyEngine`）。スペーサー・発注の長さ・開口補強・副資材・倍率（`TKC`）まで積算と同じ。
+- **積算と同じ決まり（2026-11-27 ユーザーの決定）**：Firebase の公開先では、材料積算の画面（`dxf-takeoff/app/material-estimate.html`。置き場は `takeoffRoot`＝`DXF_TAKEOFF_ROOT`、無ければこのフォルダの外側へ4つまで順に `dxf-takeoff` を探す）を `tools/fbbuild.mjs`（`takeoffEngine`・`appHtml`）がアプリ本体に組み込み（`window.TAKEOFF_ENGINE`）、見えない枠（`tkEngine`）で動かして、作業データ（`takeoffWork`）を読ませて数える（`qtyEngine`）。スペーサー・発注の長さ・開口補強・副資材・倍率（`TKC`）まで積算と同じ。
 - **dxf-takeoff は非公開**なので、積算のコードを git・hosting（誰でも見える所）に置かない（`fbbuild.mjs` が紛れ込みを止める）。枠の中の保存は枠の中だけ（localStorage を差し替え）。
 - 積算が入っていないとき（GitHub Pages・手元）は簡易な数え方（`qtySum`：壁は割付図の数量＋スペーサー、天井は `ceilCalc`）。積算は壁のない作業データを開けないので、天井だけのときも簡易な数え方。
 - `test/quantity.mjs`：組み込んだ積算で数えた数が積算そのものと同じか（jsdom と本物の Chrome・公開先と同じ CSP）、保存が混ざらないか、外へ通信しないか。
@@ -135,7 +135,7 @@ PDF・画像の図面上で、距離・連続線・面積・円弧（R切替点�
 - 確認の基本: PDFを開く → 縮尺が自動で入る → 距離/連続線/面積/円弧を計測 → 🧱壁の一括設定 → 展開図 → 書き出し。
 - スマホ表示は ブラウザの開発者ツールのデバイス表示（iPhone）でも確認する。
 - 試験（どれも「すべて合格」が出ればよい。部品の jsdom・ws は dxf-takeoff の試験と同じ `%LOCALAPPDATA%\dxf-takeoff`）：
-  - `node test/link.mjs`：積算へ書き出した作業データを dxf-takeoff の材料積算（`../../dxf-takeoff/app/material-estimate.html`）で開き、同じ壁の面積が両方で同じかと、天井高＋100・画面の操作を確かめる。壁の計算・書き出し・壁の設定欄を変えたら流す。
+  - `node test/link.mjs`：積算へ書き出した作業データを dxf-takeoff の材料積算（`takeoffRoot` が探す物）で開き、同じ壁の面積が両方で同じかと、天井高＋100・画面の操作を確かめる。壁の計算・書き出し・壁の設定欄を変えたら流す。
   - `node test/layout.mjs`：割付の条件・キワのカット寸法・端の寸法・展開図の画面。割付・展開図を変えたら流す。
   - `node test/ceiling.mjs`：面積から天井の数量・CH の読み取り・設定欄と集計の画面、積算（dxf-takeoff）と同じ数になるか。天井の計算・積算への書き出しを変えたら流す。
   - `node test/quantity.mjs`：数量のまとめが積算と同じ数か（本物の Chrome も使う）。数量のまとめ・積算への書き出し・fbbuild を変えたとき、積算（dxf-takeoff）を直したときに流す。
@@ -153,6 +153,8 @@ PDF・画像の図面上で、距離・連続線・面積・円弧（R切替点�
   - `node tools/fbbuild.mjs && node test/firebase.mjs`：Firebase のエミュレータと Chrome で、決まり・登録・名簿・外す・電波なし。firebase/・名簿・ログインを変えたら流す（Java が要る）。
   - `node test/ipad.mjs`：iPad の条件で、線の多い図面を開く・拡大・ページ移動・区画の控え（一致・取り違え・開き直し）・落ちた後の軽い表示。`ENGINE=webkit` でも流す（Chrome だけでは Safari の遅さに気付けない）。PDF の読み込み・描画・線の読み取り・縮小画像を変えたら流す。
   - `node test/browser.mjs`：本物の Chrome（headless）で、公開先と同じ CSP の下で PDF を開けるか・外への通信が止まるか・管理の画面が動くか。ライブラリ・CSP・PDF の読み込みを変えたら流す。
+  - `node test/deploy.mjs`：公開の道具が、積算の見つからないときに何も出さずに止まるか・フォルダを移しても積算を見つけるか（写しの中で、にせの公開先・ログインなし・通信なしで動かす。本番には出ない）。`tools/fbbuild.mjs`・`tools/fbdeploy.mjs` を変えたら流す。
+  - 画面が指だけの端末（マウスなしの Windows など）で流すと、`test/work.mjs` は保存が「共有」の画面に回って落ちる（アプリの不具合ではない）。`test/check.mjs` は作り物の壁が 353m あるので、終わるまで10分ほどかかることがある。
 
 ## dxf-takeoff の積算とのつなぎ（2026-11-24 から）
 - 数量の決まりは dxf-takeoff に合わせる（ユーザーの決定）。このアプリからは「積算へ書き出し」で壁の長さ・高さ・ボード高さ・開口・壁種を作業データ（`format:'dxf-takeoff/作業データ'`）で渡し、材料の数・割増（ボード倍率・下地倍率）は積算で数える（`takeoffWork`）。
@@ -160,7 +162,7 @@ PDF・画像の図面上で、距離・連続線・面積・円弧（R切替点�
 - 壁の `ceil`（天井高）を入れると、ボードは天井高＋100 まで、LGS は高さ H まで（dxf-takeoff の天井までの壁と同じ）。入れていない壁は今までどおり。
 
 ## 公開（Firebase。2026-11-24 から）
-- 正式な公開先は Firebase（プロジェクト zumen-keisoku、<https://zumen-keisoku.web.app> → firebaseapp.com に移る）。**名簿（Firestore の members/<メール>）の人だけ**。公開は `node tools/fbdeploy.mjs`（push では出ない）。確認だけは `--check`。
+- 正式な公開先は Firebase（プロジェクト zumen-keisoku、<https://zumen-keisoku.web.app> → firebaseapp.com に移る）。**名簿（Firestore の members/<メール>）の人だけ**。公開は `node tools/fbdeploy.mjs`（push では出ない）。確認だけは `--check`。**積算（dxf-takeoff）が見つからないときは、何も出さずに止まる**（`needEngine`。2026-12-24 から。前は、積算の入っていない版がエラーなしで出て、「数量のまとめ」だけが簡易な数え方に変わった）。初めの「組み込む物：積算 vNN（場所）」で、入れる積算の版を見る。
 - 作り：`firebase/src/index.html`・`shell.js`（ログイン画面。誰でも見える）→ 名簿を確かめ → アプリ本体（`index.html`）を Firestore の `app/current`・`parts` から受け取り、`document.write` で入れ替える。**アプリ本体を hosting に置かない**（`fbbuild.mjs` が紛れ込みを止める）。
 - アプリ側は `window.zumenAuth`（shell.js の `api()`）で 名簿・ログアウト・確かめ直し（`ZA`・`openRoster`）。
 - 決まりは `firebase/firestore.rules.tpl`。持ち主のメールは `firebase/local.json`（git に入れない）から入れる。**リポジトリは公開なので、メール・鍵を書かない**（接続の設定は hosting の `/__/firebase/init.json` から読む）。

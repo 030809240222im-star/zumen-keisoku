@@ -2,7 +2,7 @@
 // 使い方：node tools/fbdeploy.mjs        （firebase login 済みであること。firebase/local.json が要る）
 //         node tools/fbdeploy.mjs --check （出ている物を確かめるだけ。何も書かない）
 // ログインの鍵は、firebase login 済みの firebase-tools の中の物を使う（dxf-takeoff の tools/fsrest.mjs と同じ）。鍵は表示も保存もしない
-import fs from 'node:fs'; import path from 'node:path'; import {execSync, spawnSync} from 'node:child_process'; import {createRequire} from 'node:module'; import {build, localConf, headersFor, rulesFor, appDoc, OUT} from './fbbuild.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import {execSync, spawnSync} from 'node:child_process'; import {createRequire} from 'node:module'; import {build, localConf, headersFor, rulesFor, appDoc, needEngine, takeoffEngine, TK_SRC, OUT} from './fbbuild.mjs';
 const CHECK = process.argv.includes('--check'), conf = localConf(), PJ = conf.project, SITE = `https://${PJ}.firebaseapp.com`;
 const BASE = `https://firestore.googleapis.com/v1/projects/${PJ}/databases/(default)/documents`;
 let tok = null;
@@ -13,6 +13,7 @@ const get = p => call('GET', `${BASE}/${p}`), put = (p, o) => call('PATCH', `${B
 function fb(args){ for (let k = 0; k < 3; k++){ const r = spawnSync('firebase ' + args, {cwd: OUT, shell: true, encoding: 'utf8', timeout: 240000}); if (r.status === 0) return r.stdout; if (k === 2) throw new Error('firebase ' + args + '\n' + String(r.stdout + r.stderr).slice(-600)); } }
 
 async function deploy(){
+  console.log('組み込む物：' + needEngine());   // 積算が無ければ、ここで止まる（組み立ても書き込みもしない）
   const {app} = build();
   const own = await get('members/' + conf.owner); if (!own){ await put('members/' + conf.owner, {role: 'admin', name: '管理者', at: new Date().toISOString(), by: conf.owner}); console.log('名簿に管理者を入れた'); }
   fb(`deploy --only firestore:rules --project ${PJ}`); console.log('決まり（rules）を出した');
@@ -27,6 +28,7 @@ async function deploy(){
 }
 async function check(){
   let bad = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'NG  ') + m); if (!c) bad++; };
+  ok(!!takeoffEngine(), `積算が見つかる（${TK_SRC}）`);
   const app = appDoc(), cur = val(await get('app/current')); ok(cur && cur.ver === app.ver && cur.sha === app.sha, `アプリ本体は手元と同じ版（${cur ? cur.ver : '無し'}）`);
   const r = await fetch(SITE + '/?c=' + Date.now()), html = await r.text(), hd = headersFor(PJ); ok(r.ok && /図面計測 — ログイン/.test(html) && !/computeWall0/.test(html), 'ログイン画面が出ている（アプリ本体は入っていない）');
   ok(Object.entries(hd).filter(([k]) => k !== 'Cache-Control').every(([k, v]) => r.headers.get(k) === v), '安全のヘッダー（CSP など）が付いている');

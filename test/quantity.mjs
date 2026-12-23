@@ -1,5 +1,5 @@
 // 数量のまとめが、材料積算（dxf-takeoff）と同じ決まりで数えるかの試験（積算を組み込んだアプリ本体＝Firebase の公開先と同じ物で確かめる）
-// 使い方：node test/quantity.mjs   （部品 jsdom は dxf-takeoff の試験と同じ %LOCALAPPDATA%\dxf-takeoff、積算は ../../dxf-takeoff/app）
+// 使い方：node test/quantity.mjs   （部品 jsdom は dxf-takeoff の試験と同じ %LOCALAPPDATA%\dxf-takeoff、積算は fbbuild.mjs の takeoffRoot() が探す dxf-takeoff/app）
 import fs from 'node:fs'; import path from 'node:path'; import {createRequire} from 'node:module'; import {fileURLToPath} from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const {JSDOM}=createRequire(path.join(process.env.DXF_TAKEOFF_DEPS||path.join(process.env.LOCALAPPDATA||'','dxf-takeoff'),'package.json'))('jsdom');

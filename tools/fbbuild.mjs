@@ -17,7 +17,13 @@ export function localConf(){
 export const rulesFor = owner => fs.readFileSync(path.join(FB, 'firestore.rules.tpl'), 'utf8').replace(/\r\n/g, '\n').split('__OWNER__').join(owner);
 // 積算（dxf-takeoff の材料積算）の画面を、アプリ本体に組み込む（「数量のまとめ」を積算と同じ決まりで出すため）。
 // dxf-takeoff は非公開なので、git・誰でも見える所（hosting）には置かず、名簿の人にだけ渡すアプリ本体（Firestore）にだけ入れる
-export const TK_SRC = process.env.DXF_TAKEOFF_ROOT ? path.join(process.env.DXF_TAKEOFF_ROOT, 'app', 'material-estimate.html') : path.resolve(ROOT, '../../dxf-takeoff/app/material-estimate.html');
+// 置き場は DXF_TAKEOFF_ROOT（決めてあれば必ずそこ）。無ければ、このフォルダの外側へ順に「dxf-takeoff」を探す（フォルダを移しても見つかる）
+export function takeoffRoot(from = ROOT, env = process.env.DXF_TAKEOFF_ROOT){
+  if (env) return env;
+  for (let d = path.dirname(from), k = 0; k < 4; d = path.dirname(d), k++){ const r = path.join(d, 'dxf-takeoff'); if (fs.existsSync(path.join(r, 'app', 'material-estimate.html'))) return r; }
+  return path.resolve(from, '../../dxf-takeoff');
+}
+export const TK_SRC = path.join(takeoffRoot(), 'app', 'material-estimate.html');
 export function takeoffEngine(){
   if (!fs.existsSync(TK_SRC)) return null;
   let h = fs.readFileSync(TK_SRC, 'utf8').replace(/\r\n/g, '\n').replace(/<link\b[^>]*href\s*=\s*["']?(?:https?:)?\/\/[^>]*>/gi, '');   // 外のサイトを指す link（文字の部品・事前接続）は外す
@@ -27,6 +33,11 @@ export function takeoffEngine(){
   const pre = '<script>(()=>{const mk=()=>{const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v))},removeItem:k=>{m.delete(k)},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}};for(const n of ["localStorage","sessionStorage"])try{Object.defineProperty(window,n,{value:mk(),configurable:true})}catch(e){}try{window.BroadcastChannel=undefined}catch(e){}})()</scr'+'ipt>';
   const html = '<!doctype html><html lang="ja"><head><meta charset="utf-8">' + pre + '</head><body>' + h + '</body></html>';
   return {ver: sha(h).slice(0, 12), html};
+}
+// 公開の前に必ず通す：積算が無いまま公開しても、エラーは出ずに「数量のまとめ」だけが簡易な数え方に変わってしまう。戻り値は、どの積算を入れるかの文
+export function needEngine(){
+  const tk = takeoffEngine(); if (!tk) throw new Error(`積算が見つからないので、公開しません（探した所：${TK_SRC}）。dxf-takeoff の置き場を DXF_TAKEOFF_ROOT で渡してください`);
+  return `積算 ${(/<h1>発注・見積 <small class="mu">(v\d+)/.exec(tk.html) || [])[1] || '（版は読めない）'}（${TK_SRC}）`;
 }
 export function appHtml(){
   let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/\r\n/g, '\n'); const tk = takeoffEngine();

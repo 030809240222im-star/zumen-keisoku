@@ -1,8 +1,8 @@
 // 面積から天井下地（LGS）とボードの数量を出す試験。材料積算（dxf-takeoff）の「天井の積算」と同じ数になるかも比べる
-// 使い方：node test/ceiling.mjs   （部品 jsdom は dxf-takeoff の試験と同じ %LOCALAPPDATA%\dxf-takeoff、積算は ../../dxf-takeoff/app）
-import fs from 'node:fs'; import path from 'node:path'; import {createRequire} from 'node:module'; import {fileURLToPath} from 'node:url';
+// 使い方：node test/ceiling.mjs   （部品 jsdom は dxf-takeoff の試験と同じ %LOCALAPPDATA%\dxf-takeoff、積算は fbbuild.mjs の takeoffRoot() が探す dxf-takeoff/app）
+import fs from 'node:fs'; import path from 'node:path'; import {createRequire} from 'node:module'; import {fileURLToPath} from 'node:url'; import {takeoffRoot} from '../tools/fbbuild.mjs';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const DXF=process.env.DXF_TAKEOFF_ROOT || path.resolve(ROOT,'../../dxf-takeoff');
+const DXF=takeoffRoot();
 const {JSDOM}=createRequire(path.join(process.env.DXF_TAKEOFF_DEPS||path.join(process.env.LOCALAPPDATA||'','dxf-takeoff'),'package.json'))('jsdom');
 let bad=0; const ok=(c,m)=>{ console.log((c?'OK  ':'NG  ')+m); if(!c) bad++; }; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const errs=[]; const dom=new JSDOM(fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace(/<script src="https:[^"]+"><\/script>/g,''),{url:'http://127.0.0.1:5500/',runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){

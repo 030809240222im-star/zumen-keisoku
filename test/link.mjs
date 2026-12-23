@@ -1,9 +1,9 @@
 // 図面計測ツール → dxf-takeoff 材料積算 のつなぎの試験と比較表
 // 同じ壁を ① 図面計測ツールの計算 と ② 書き出した作業データを積算で開いた計算 で並べる。
-// 使い方：node test/link.mjs   （部品 jsdom は dxf-takeoff の試験と同じ %LOCALAPPDATA%\dxf-takeoff、積算は ../../dxf-takeoff/app）
-import fs from 'node:fs'; import path from 'node:path'; import {createRequire} from 'node:module'; import {fileURLToPath} from 'node:url';
+// 使い方：node test/link.mjs   （部品 jsdom は dxf-takeoff の試験と同じ %LOCALAPPDATA%\dxf-takeoff、積算は fbbuild.mjs の takeoffRoot() が探す dxf-takeoff/app）
+import fs from 'node:fs'; import path from 'node:path'; import {createRequire} from 'node:module'; import {fileURLToPath} from 'node:url'; import {takeoffRoot} from '../tools/fbbuild.mjs';
 const HERE=path.dirname(fileURLToPath(import.meta.url)), ROOT=path.resolve(HERE,'..');
-const DXF=process.env.DXF_TAKEOFF_ROOT || path.resolve(ROOT,'../../dxf-takeoff');
+const DXF=takeoffRoot();
 const DEPS=(process.env.DXF_TAKEOFF_DEPS||(process.env.LOCALAPPDATA||'')+'/dxf-takeoff').replace(/\\/g,'/');
 const {JSDOM}=createRequire(DEPS+'/package.json')('jsdom');
 let bad=0; const ok=(c,m)=>{ console.log((c?'OK  ':'NG  ')+m); if(!c) bad++; }; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
